@@ -6,7 +6,6 @@ import {
 import * as process from 'process';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 
-
 export const typeOrmAsyncConfig: TypeOrmModuleAsyncOptions = {
   imports: [ConfigModule],
   inject: [ConfigService],

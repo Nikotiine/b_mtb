@@ -3,8 +3,8 @@ import {
   Entity,
   ManyToOne,
   OneToMany,
-  Unique,
   type Relation,
+  Unique,
 } from 'typeorm';
 
 import { CustomBase } from './custom-base.js';

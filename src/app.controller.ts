@@ -9,9 +9,10 @@ import { CurrentUser } from './auth/decorators/current-user.decorator.js';
 export class AppController {
   constructor(private readonly appService: AppService) {}
 
-  @Get("niko")
+  @Get('niko')
   @UseGuards(JwtAuthGuard)
   getHello(@CurrentUser() user: any): string {
+    console.log(user);
     return this.appService.getHello();
   }
 }

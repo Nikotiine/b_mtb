@@ -1,10 +1,14 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { Ammunition } from '../database/entity/ammunition.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { FindOptionsWhere, Repository } from 'typeorm';
 import { CreateAmmunitionDto } from './dto/create-ammunition.dto.js';
 import { CodeError } from '../enums/code-error.enum.js';
 import { AmmunitionDto } from './dto/ammunition.dto.js';
+import { buildWhereGeneric } from '../utils/where-builder.js';
+import { AmmunitionFilter } from './filters/ammunition.filter.js';
+import { ammunitionWhereFilterConfig } from './filters/ammunition-where-filter.config.js';
+import { PaginatedResponseDto } from '../decorators/paginated-response.decorator.js';
 
 @Injectable()
 export class AmmunitionService {
@@ -25,8 +29,30 @@ export class AmmunitionService {
     return await this.ammunitionRepository.save(entity);
   }
 
-  public async findAll(): Promise<AmmunitionDto[]> {
-    return this.ammunitionRepository.find();
+  public async findAll(
+    filters: AmmunitionFilter,
+  ): Promise<PaginatedResponseDto<AmmunitionDto>> {
+    const { limit = 10, offset = 0 } = filters;
+    const where: FindOptionsWhere<Ammunition> = buildWhereGeneric<
+      AmmunitionFilter,
+      Ammunition
+    >(filters, ammunitionWhereFilterConfig);
+    const [entities, total] = await this.ammunitionRepository.findAndCount({
+      relations: {
+        factory: true,
+        caliber: true,
+      },
+      where,
+      take: limit,
+      skip: offset,
+      order: { id: 'DESC' },
+    });
+    return new PaginatedResponseDto<AmmunitionDto>(
+      entities,
+      total,
+      limit,
+      offset,
+    );
   }
 
   private async verifyIfNotExist(

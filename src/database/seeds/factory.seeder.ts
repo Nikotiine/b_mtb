@@ -2,8 +2,6 @@ import { Seeder, SeederFactoryManager } from 'typeorm-extension';
 import { DataSource } from 'typeorm';
 import { Factory } from '../entity/factory.entity.js';
 
-
-
 export default class FactorySeeder implements Seeder {
   /**
    * Track seeder execution.
@@ -16,9 +14,7 @@ export default class FactorySeeder implements Seeder {
     dataSource: DataSource,
     factoryManager: SeederFactoryManager,
   ): Promise<any> {
-
-
-    const factories= [
+    const factories = [
       {
         name: 'Winchester',
       },
@@ -49,8 +45,6 @@ export default class FactorySeeder implements Seeder {
       {
         name: 'Norma',
       },
-
-
     ];
     const repository = dataSource.getRepository(Factory);
     for (const factory of factories) {

@@ -3,7 +3,6 @@ import { DataSource } from 'typeorm';
 
 import { Caliber } from '../entity/caliber.entity.js';
 
-
 export default class CaliberSeeder implements Seeder {
   /**
    * Track seeder execution.

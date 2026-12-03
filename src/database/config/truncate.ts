@@ -1,6 +1,5 @@
 import { dataSource } from './data-source.config.js';
 
-
 async function truncate() {
   await dataSource.initialize();
 

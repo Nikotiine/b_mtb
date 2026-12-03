@@ -1,4 +1,4 @@
-import { Column, Entity, Relation, OneToMany, Unique } from 'typeorm';
+import { Column, Entity, OneToMany, Relation, Unique } from 'typeorm';
 import { CustomBase } from './custom-base.js';
 import { Ammunition } from './ammunition.entity.js';
 
