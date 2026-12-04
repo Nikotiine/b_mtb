@@ -1,0 +1,27 @@
+export enum SeedEnumFactory {
+  WINCHESTER = 'Winchester',
+  NORMA = 'Norma',
+  CCI = 'CCI',
+  GECO = 'Geco',
+  FIOCCHI = 'Fiocchi',
+  RWS = 'RWS',
+  SELLER_BELLOT = 'Sellier & Bellot',
+  SK = 'SK',
+  PARTIZAN = 'Partizan',
+  FOB = 'FOB',
+  ELEY = 'Eley',
+  HORNADY = 'Hornady',
+  SCORPION = 'Scorpion',
+  CZ = 'CZ',
+  HERA_ARMS = 'Hera Arms',
+  KMR = 'KMR',
+  SHULBERG = 'Shulberg',
+  TANFOGLIO = 'Tanfoglio',
+  SW = 'S&W',
+}
+export enum SeedEnumCaliber {
+  CAL_22LR = '22 LR',
+  CAL_222REM = '222 Remington',
+  CAL_9MM = '9 MM',
+  CAL_12 = 'Cal 12',
+}

@@ -43,7 +43,10 @@ export class AmmunitionStockService {
         userSubId: userSub,
       },
       relations: {
-        ammunition: true,
+        ammunition: {
+          factory: true,
+          caliber: true,
+        },
       },
     });
     return result;

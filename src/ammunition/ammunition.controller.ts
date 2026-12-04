@@ -1,8 +1,7 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Post } from '@nestjs/common';
 import {
   ApiBody,
   ApiCreatedResponse,
-  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -10,7 +9,6 @@ import { AmmunitionService } from './ammunition.service.js';
 import { SwaggerDescription } from '../enums/swagger-description.enum.js';
 import { AmmunitionDto } from './dto/ammunition.dto.js';
 import { CreateAmmunitionDto } from './dto/create-ammunition.dto.js';
-import { JwtAuthGuard } from '../auth/guard/jwt-auth.guard.js';
 import {
   ApiPaginatedResponse,
   PaginatedResponseDto,

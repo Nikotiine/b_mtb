@@ -9,6 +9,8 @@ import { AmmunitionModule } from './ammunition/ammunition.module.js';
 import { FactoryModule } from './factory/factory.module.js';
 import { CaliberModule } from './caliber/caliber.module.js';
 import { AmmunitionStockModule } from './ammunition-stock/ammunition-stock.module.js';
+import { UserSetupModule } from './user-setup/user-setup.module.js';
+import { WeaponModule } from './weapon/weapon.module.js';
 
 @Module({
   imports: [
@@ -19,6 +21,8 @@ import { AmmunitionStockModule } from './ammunition-stock/ammunition-stock.modul
     FactoryModule,
     CaliberModule,
     AmmunitionStockModule,
+    UserSetupModule,
+    WeaponModule,
   ],
   controllers: [AppController],
   providers: [AppService],

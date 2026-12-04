@@ -17,8 +17,10 @@ export class AmmunitionStockController {
   @Get(SwaggerDescription.FIND_ALL)
   @ApiOperation({
     summary: SwaggerDescription.FIND_ALL_SUMMARY,
-    description: 'Retourne la liste de tous les calibres disponible',
+    description:
+      "Retourne la liste de tous les stocks de munition disponible pour l'utilisateur",
   })
+  @UseGuards(JwtAuthGuard)
   @ApiOkResponse({
     type: [AmmunitionStockDto],
   })
@@ -39,6 +41,7 @@ export class AmmunitionStockController {
     summary: SwaggerDescription.CREATE_SUMMARY,
     description: 'Retourne la liste de tous les calibres disponible',
   })
+  @UseGuards(JwtAuthGuard)
   public async create(
     @Body() stock: AmmunitionStockCreateDto,
     @CurrentUser() user: UserDto,

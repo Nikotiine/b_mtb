@@ -5,7 +5,7 @@ import { FactoryDto } from '../../factory/dto/factory.dto.js';
 export class CreateAmmunitionDto {
   @ApiProperty()
   name: string;
-  @ApiPropertyOptional({ description: 'Id de la marque' })
+  @ApiPropertyOptional()
   description?: string;
   @ApiProperty()
   initialSpeed: number;
