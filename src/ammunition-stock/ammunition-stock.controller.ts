@@ -1,5 +1,20 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
-import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
+import {
+  ApiBody,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+} from '@nestjs/swagger';
 import { JwtAuthGuard } from '../auth/guard/jwt-auth.guard.js';
 import { SwaggerDescription } from '../enums/swagger-description.enum.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
@@ -47,5 +62,28 @@ export class AmmunitionStockController {
     @CurrentUser() user: UserDto,
   ): Promise<AmmunitionStockDto> {
     return this.service.create(stock, user.sub);
+  }
+
+  @Put(SwaggerDescription.ID)
+  @UseGuards(JwtAuthGuard)
+  @ApiParam({
+    name: SwaggerDescription.ID_PARAM,
+  })
+  @ApiBody({
+    type: AmmunitionStockDto,
+  })
+  @ApiOperation({
+    summary: SwaggerDescription.UPDATE_SUMMARY,
+    description: 'Edition d une munition',
+  })
+  @ApiCreatedResponse({
+    type: AmmunitionStockDto,
+  })
+  public async edit(
+    @Param(SwaggerDescription.ID_PARAM) id: number,
+    @Body() stock: AmmunitionStockDto,
+    @CurrentUser() user: UserDto,
+  ): Promise<AmmunitionStockDto> {
+    return await this.service.update(id, stock, user.sub);
   }
 }

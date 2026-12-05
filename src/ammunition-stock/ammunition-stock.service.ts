@@ -26,7 +26,23 @@ export class AmmunitionStockService {
     return await this.ammunitionStockRepository.save(entity);
   }
 
-  public async update(stock: AmmunitionStockDto): Promise<AmmunitionStockDto> {
+  public async update(
+    id: number,
+    stock: AmmunitionStockDto,
+    userSub: string,
+  ): Promise<AmmunitionStockDto> {
+    if (userSub !== stock.userSubId) {
+      throw new Error('User not authorized to update this stock');
+    }
+    const existingStock = await this.ammunitionStockRepository.findOne({
+      where: { id },
+    });
+    if (!existingStock) {
+      throw new Error('Stock not found');
+    }
+    if (existingStock.userSubId !== userSub) {
+      throw new Error('User not authorized to update this stock');
+    }
     const preload = await this.ammunitionStockRepository.preload({
       id: stock.id,
       boxQuantity: stock.boxQuantity,
