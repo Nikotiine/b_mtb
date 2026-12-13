@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
 import {
   ApiBody,
   ApiCreatedResponse,
@@ -16,6 +16,7 @@ import {
 import { QueryFilter } from '../decorators/query-filter.decorator.js';
 import { AmmunitionFilter } from './filters/ammunition.filter.js';
 import { ReqQueryFilter } from '../decorators/req-query-filter.decorator.js';
+import { JwtAuthGuard } from '../auth/guard/jwt-auth.guard.js';
 
 @Controller('ammunition')
 @ApiTags('Ammunition')
@@ -23,7 +24,7 @@ export class AmmunitionController {
   constructor(private readonly ammunitionService: AmmunitionService) {}
 
   @Post('')
-  //@UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard)
   @ApiOperation({
     summary: SwaggerDescription.CREATE_SUMMARY,
     description: 'Creation d une nouvelle munition',

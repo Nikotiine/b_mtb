@@ -4,12 +4,21 @@ import { Ammunition } from './ammunition.entity.js';
 
 @Entity()
 export class AmmunitionStock extends CustomBase {
-  @Column()
+  @Column({
+    comment: 'Quantite de boite',
+  })
   boxQuantity: number;
-  @Column()
+
+  @Column({
+    comment: 'Conditionement des boites',
+  })
   boxPackaging: number;
-  @Column()
+
+  @Column({
+    comment: 'Quantite hors boite(relicat)',
+  })
   quantityOutOfBox: number;
+
   @ManyToOne(() => Ammunition, (ammunition) => ammunition.stock)
   ammunition: Relation<Ammunition>;
   @Column()

@@ -5,6 +5,13 @@ import { FactoryDto } from '../../factory/dto/factory.dto.js';
 export class WeaponCreateDto {
   @ApiProperty()
   name: string;
+
+  @ApiProperty()
+  barrelLength: number;
+
+  @ApiProperty()
+  strips: string;
+
   @ApiProperty({
     type: CaliberDto,
   })

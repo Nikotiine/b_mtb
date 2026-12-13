@@ -4,6 +4,8 @@ import { Repository } from 'typeorm';
 import { AmmunitionStock } from '../database/entity/ammuinition-stock.entity.js';
 import { AmmunitionStockDto } from './dto/ammunition-stock.dto.js';
 import { AmmunitionStockCreateDto } from './dto/ammunition-stock-create.dto.js';
+import { AmmunitionDto } from '../ammunition/dto/ammunition.dto.js';
+import { Ammunition } from '../database/entity/ammunition.entity.js';
 
 @Injectable()
 export class AmmunitionStockService {
@@ -66,5 +68,31 @@ export class AmmunitionStockService {
       },
     });
     return result;
+  }
+
+  public async findByCaliberId(
+    userSub: string,
+    caliberId: number,
+  ): Promise<AmmunitionDto[]> {
+    const result = await this.ammunitionStockRepository.find({
+      where: {
+        userSubId: userSub,
+        ammunition: {
+          caliber: {
+            id: caliberId,
+          },
+        },
+      },
+      relations: {
+        ammunition: {
+          caliber: true,
+          factory: true,
+        },
+      },
+    });
+
+    return result
+      .map((stock) => stock.ammunition)
+      .filter((ammo): ammo is Ammunition => Boolean(ammo));
   }
 }

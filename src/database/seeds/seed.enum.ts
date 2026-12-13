@@ -18,6 +18,7 @@ export enum SeedEnumFactory {
   SHULBERG = 'Shulberg',
   TANFOGLIO = 'Tanfoglio',
   SW = 'S&W',
+  DISCOVERY_OPTIC = 'Discovery optic',
 }
 export enum SeedEnumCaliber {
   CAL_22LR = '22 LR',

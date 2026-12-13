@@ -1,0 +1,48 @@
+import { MigrationInterface, QueryRunner } from "typeorm";
+
+export class Version1796768282158 implements MigrationInterface {
+    name = 'Version1796768282158'
+
+    public async up(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`CREATE TABLE "caliber" ("id" SERIAL NOT NULL, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "deletedAt" TIMESTAMP, "name" character varying NOT NULL, "reference" character varying NOT NULL, CONSTRAINT "UQ_8f2ee75c04b327c695c6d3cf142" UNIQUE ("name"), CONSTRAINT "PK_c227dcd697dc6864ed64c1222a3" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TABLE "shooting_practice" ("id" SERIAL NOT NULL, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "deletedAt" TIMESTAMP, "shootingAt" TIMESTAMP NOT NULL, "distance" integer NOT NULL, "range" character varying NOT NULL, "temperature" integer NOT NULL, "humidity" integer NOT NULL, "windSpeed" integer NOT NULL, "windDirection" character varying NOT NULL, "pressure" integer NOT NULL, "notes" character varying NOT NULL, "numberOfShots" integer NOT NULL, "userSubId" character varying NOT NULL, "userSetupId" integer, "ammunitionId" integer, CONSTRAINT "PK_3d3f2b06a217dc6ea3602c6f65b" PRIMARY KEY ("id")); COMMENT ON COLUMN "shooting_practice"."shootingAt" IS 'Date de la seance'; COMMENT ON COLUMN "shooting_practice"."distance" IS 'Distance de la cible'; COMMENT ON COLUMN "shooting_practice"."range" IS 'Nom du stand'; COMMENT ON COLUMN "shooting_practice"."temperature" IS 'Temparature lors de la seance'; COMMENT ON COLUMN "shooting_practice"."humidity" IS 'Taux d humidite'; COMMENT ON COLUMN "shooting_practice"."windSpeed" IS 'vistesse du vent'; COMMENT ON COLUMN "shooting_practice"."windDirection" IS 'Direction du vent'; COMMENT ON COLUMN "shooting_practice"."pressure" IS 'Pression atmos'; COMMENT ON COLUMN "shooting_practice"."numberOfShots" IS 'Total des tirs'`);
+        await queryRunner.query(`CREATE TABLE "optic" ("id" SERIAL NOT NULL, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "deletedAt" TIMESTAMP, "name" character varying NOT NULL, "minZoom" integer NOT NULL, "maxZoom" integer NOT NULL, "bodyDiameter" integer NOT NULL, "lensDiameter" integer NOT NULL, "maxElevation" integer NOT NULL, "maxDrift" integer NOT NULL, "opticUnit" character varying NOT NULL, "focalPlan" character varying NOT NULL, "clickValue" character varying NOT NULL, "factoryId" integer, CONSTRAINT "PK_89c5d3ed25bd01433c9159ba621" PRIMARY KEY ("id")); COMMENT ON COLUMN "optic"."minZoom" IS 'Zoom mini'; COMMENT ON COLUMN "optic"."maxZoom" IS 'Zoom Maxi'; COMMENT ON COLUMN "optic"."bodyDiameter" IS 'Diametre du corps'; COMMENT ON COLUMN "optic"."lensDiameter" IS 'Diametre de la lentille'; COMMENT ON COLUMN "optic"."maxElevation" IS 'Elevation max'; COMMENT ON COLUMN "optic"."maxDrift" IS 'Derive max'; COMMENT ON COLUMN "optic"."opticUnit" IS 'Unite des tourelle (MOA/MRAD)'; COMMENT ON COLUMN "optic"."focalPlan" IS 'Plan focal'; COMMENT ON COLUMN "optic"."clickValue" IS 'Valeur d un clic'`);
+        await queryRunner.query(`CREATE TABLE "user_setup" ("id" SERIAL NOT NULL, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "deletedAt" TIMESTAMP, "userSubId" character varying NOT NULL, "weaponId" integer, "opticId" integer, CONSTRAINT "PK_95b9b6d48fd5cc98ad393b5141c" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TABLE "weapon" ("id" SERIAL NOT NULL, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "deletedAt" TIMESTAMP, "name" character varying NOT NULL, "barrelLength" integer NOT NULL, "strips" character varying NOT NULL, "factoryId" integer, "caliberId" integer, CONSTRAINT "PK_41fe726bde6432339c1d4595d29" PRIMARY KEY ("id")); COMMENT ON COLUMN "weapon"."name" IS 'Modele de l arme'; COMMENT ON COLUMN "weapon"."barrelLength" IS 'Longueur du canon en pouce'; COMMENT ON COLUMN "weapon"."strips" IS 'Pas de rayure du canon'`);
+        await queryRunner.query(`CREATE TABLE "factory" ("id" SERIAL NOT NULL, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "deletedAt" TIMESTAMP, "name" character varying NOT NULL, CONSTRAINT "UQ_aa5d056bdebd2f62b83fcd9f018" UNIQUE ("name"), CONSTRAINT "PK_1372e5a7d114a3fa80736ba66bb" PRIMARY KEY ("id"))`);
+        await queryRunner.query(`CREATE TABLE "ammunition" ("id" SERIAL NOT NULL, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "deletedAt" TIMESTAMP, "name" character varying NOT NULL, "description" character varying, "initialSpeed" integer NOT NULL, "weight" integer NOT NULL, "ballisticCoefficient" numeric(10,4) NOT NULL, "factoryId" integer, "caliberId" integer, CONSTRAINT "UQ_0297726227547f8778b5d149d31" UNIQUE ("name", "caliberId", "factoryId"), CONSTRAINT "PK_f0b206270265705a6754eb92807" PRIMARY KEY ("id")); COMMENT ON COLUMN "ammunition"."initialSpeed" IS 'Vitesse constructeur'; COMMENT ON COLUMN "ammunition"."weight" IS 'Poids de l ogive (en grains)'; COMMENT ON COLUMN "ammunition"."ballisticCoefficient" IS 'Coefficiant ballisitique constructeur'`);
+        await queryRunner.query(`CREATE TABLE "ammunition_stock" ("id" SERIAL NOT NULL, "createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "deletedAt" TIMESTAMP, "boxQuantity" integer NOT NULL, "boxPackaging" integer NOT NULL, "quantityOutOfBox" integer NOT NULL, "userSubId" character varying NOT NULL, "ammunitionId" integer, CONSTRAINT "PK_ffcd5104f51babd25641a22061a" PRIMARY KEY ("id")); COMMENT ON COLUMN "ammunition_stock"."boxQuantity" IS 'Quantite de boite'; COMMENT ON COLUMN "ammunition_stock"."boxPackaging" IS 'Conditionement des boites'; COMMENT ON COLUMN "ammunition_stock"."quantityOutOfBox" IS 'Quantite hors boite(relicat)'`);
+        await queryRunner.query(`ALTER TABLE "shooting_practice" ADD CONSTRAINT "FK_945287f0c5657f04059c843211c" FOREIGN KEY ("userSetupId") REFERENCES "user_setup"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "shooting_practice" ADD CONSTRAINT "FK_c5d6b87f7b4cb3b5498027c320e" FOREIGN KEY ("ammunitionId") REFERENCES "ammunition"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "optic" ADD CONSTRAINT "FK_8a71b00b7e9aad6f6145aa4a7e1" FOREIGN KEY ("factoryId") REFERENCES "factory"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "user_setup" ADD CONSTRAINT "FK_2ac594e2696dd2edbf89d661796" FOREIGN KEY ("weaponId") REFERENCES "weapon"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "user_setup" ADD CONSTRAINT "FK_293f7ae1527addea1113faa1144" FOREIGN KEY ("opticId") REFERENCES "optic"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "weapon" ADD CONSTRAINT "FK_594472ad593b374e2a3afcee34b" FOREIGN KEY ("factoryId") REFERENCES "factory"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "weapon" ADD CONSTRAINT "FK_d65520929f17dbb85bd3fa9baac" FOREIGN KEY ("caliberId") REFERENCES "caliber"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "ammunition" ADD CONSTRAINT "FK_866bdda0d4d0cdacd2030b57aa4" FOREIGN KEY ("factoryId") REFERENCES "factory"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "ammunition" ADD CONSTRAINT "FK_b917ed97f82507e37dd4aebf062" FOREIGN KEY ("caliberId") REFERENCES "caliber"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+        await queryRunner.query(`ALTER TABLE "ammunition_stock" ADD CONSTRAINT "FK_95bd81e9668a6701e051a7be8e0" FOREIGN KEY ("ammunitionId") REFERENCES "ammunition"("id") ON DELETE NO ACTION ON UPDATE NO ACTION`);
+    }
+
+    public async down(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`ALTER TABLE "ammunition_stock" DROP CONSTRAINT "FK_95bd81e9668a6701e051a7be8e0"`);
+        await queryRunner.query(`ALTER TABLE "ammunition" DROP CONSTRAINT "FK_b917ed97f82507e37dd4aebf062"`);
+        await queryRunner.query(`ALTER TABLE "ammunition" DROP CONSTRAINT "FK_866bdda0d4d0cdacd2030b57aa4"`);
+        await queryRunner.query(`ALTER TABLE "weapon" DROP CONSTRAINT "FK_d65520929f17dbb85bd3fa9baac"`);
+        await queryRunner.query(`ALTER TABLE "weapon" DROP CONSTRAINT "FK_594472ad593b374e2a3afcee34b"`);
+        await queryRunner.query(`ALTER TABLE "user_setup" DROP CONSTRAINT "FK_293f7ae1527addea1113faa1144"`);
+        await queryRunner.query(`ALTER TABLE "user_setup" DROP CONSTRAINT "FK_2ac594e2696dd2edbf89d661796"`);
+        await queryRunner.query(`ALTER TABLE "optic" DROP CONSTRAINT "FK_8a71b00b7e9aad6f6145aa4a7e1"`);
+        await queryRunner.query(`ALTER TABLE "shooting_practice" DROP CONSTRAINT "FK_c5d6b87f7b4cb3b5498027c320e"`);
+        await queryRunner.query(`ALTER TABLE "shooting_practice" DROP CONSTRAINT "FK_945287f0c5657f04059c843211c"`);
+        await queryRunner.query(`DROP TABLE "ammunition_stock"`);
+        await queryRunner.query(`DROP TABLE "ammunition"`);
+        await queryRunner.query(`DROP TABLE "factory"`);
+        await queryRunner.query(`DROP TABLE "weapon"`);
+        await queryRunner.query(`DROP TABLE "user_setup"`);
+        await queryRunner.query(`DROP TABLE "optic"`);
+        await queryRunner.query(`DROP TABLE "shooting_practice"`);
+        await queryRunner.query(`DROP TABLE "caliber"`);
+    }
+
+}

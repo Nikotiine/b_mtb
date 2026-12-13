@@ -1,20 +1,18 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
 import {
   ApiBody,
   ApiCreatedResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiParam,
   ApiTags,
 } from '@nestjs/swagger';
 import { UserSetupService } from './user-setup.service.js';
 import { SwaggerDescription } from '../enums/swagger-description.enum.js';
 import { JwtAuthGuard } from '../auth/guard/jwt-auth.guard.js';
-import { AmmunitionStockDto } from '../ammunition-stock/dto/ammunition-stock.dto.js';
 import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { UserDto } from '../auth/dto/user.dto.js';
 import { UserSetupDto } from './dto/user-setup.dto.js';
-import { AmmunitionDto } from '../ammunition/dto/ammunition.dto.js';
-import { CreateAmmunitionDto } from '../ammunition/dto/create-ammunition.dto.js';
 import { UserSetupCreateDto } from './dto/user-setup-create.dto.js';
 
 @Controller('user-setup')
@@ -53,5 +51,24 @@ export class UserSetupController {
     @CurrentUser() user: UserDto,
   ): Promise<UserSetupDto> {
     return await this.service.create(user.sub, setup);
+  }
+
+  @Get(SwaggerDescription.FIND_BY_ID)
+  @ApiOkResponse({
+    type: UserSetupDto,
+  })
+  @ApiOperation({
+    summary: SwaggerDescription.FIND_BY_ID_SUMMARY,
+    description: 'Retourne le detail de l optique',
+  })
+  @UseGuards(JwtAuthGuard)
+  @ApiParam({
+    name: SwaggerDescription.ID_PARAM,
+  })
+  public async findById(
+    @Param(SwaggerDescription.ID_PARAM) id: number,
+    @CurrentUser() user: UserDto,
+  ): Promise<UserSetupDto> {
+    return await this.service.findById(id);
   }
 }

@@ -4,29 +4,60 @@ import { Ammunition } from './ammunition.entity.js';
 import { CustomBase } from './custom-base.js';
 
 @Entity()
-export class ShootingHistory extends CustomBase {
+export class ShootingPractice extends CustomBase {
   @ManyToOne(() => UserSetup, (userSetup) => userSetup.shootingHistories)
   userSetup: Relation<UserSetup>;
+
   @ManyToOne(() => Ammunition)
   ammunition: Relation<Ammunition>;
-  @Column()
+
+  @Column({
+    comment: 'Date de la seance',
+  })
   shootingAt: Date;
-  @Column()
+
+  @Column({
+    comment: 'Distance de la cible',
+  })
   distance: number;
-  @Column()
+
+  @Column({
+    comment: 'Nom du stand',
+  })
   range: string;
-  @Column()
+
+  @Column({
+    comment: 'Temparature lors de la seance',
+  })
   temperature: number;
-  @Column()
+
+  @Column({
+    comment: 'Taux d humidite',
+  })
   humidity: number;
-  @Column()
+
+  @Column({
+    comment: 'vistesse du vent',
+  })
   windSpeed: number;
-  @Column()
+
+  @Column({
+    comment: 'Direction du vent',
+  })
   windDirection: string;
-  @Column()
+
+  @Column({
+    comment: 'Pression atmos',
+  })
   pressure: number;
+
   @Column()
   notes: string;
-  @Column()
+
+  @Column({
+    comment: 'Total des tirs',
+  })
   numberOfShots: number;
+  @Column()
+  userSubId: string;
 }

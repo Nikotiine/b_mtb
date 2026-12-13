@@ -25,6 +25,7 @@ export class AmmunitionService {
       caliber: ammunition.caliber,
       factory: ammunition.factory,
       initialSpeed: ammunition.initialSpeed,
+      weight: ammunition.weight,
     });
     return await this.ammunitionRepository.save(entity);
   }

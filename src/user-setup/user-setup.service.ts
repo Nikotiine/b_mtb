@@ -1,9 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { AmmunitionStock } from '../database/entity/ammuinition-stock.entity.js';
 import { Repository } from 'typeorm';
 import { UserSetup } from '../database/entity/user-setup.entity.js';
-import { AmmunitionStockDto } from '../ammunition-stock/dto/ammunition-stock.dto.js';
 import { UserSetupDto } from './dto/user-setup.dto.js';
 import { UserSetupCreateDto } from './dto/user-setup-create.dto.js';
 
@@ -20,8 +18,12 @@ export class UserSetupService {
         userSubId: userSub,
       },
       relations: {
-        weapon: true,
-        shootingHistories: true,
+        weapon: {
+          factory: true,
+        },
+        optic: {
+          factory: true,
+        },
       },
     });
     return result;
@@ -31,7 +33,28 @@ export class UserSetupService {
     const entity = this.userSetupRepository.create({
       userSubId: sub,
       weapon: setup.weapon,
+      optic: setup.optic,
     });
     return await this.userSetupRepository.save(entity);
+  }
+
+  public async findById(id: number): Promise<UserSetupDto> {
+    const result = await this.userSetupRepository.findOneOrFail({
+      where: {
+        id: id,
+      },
+      relations: {
+        weapon: {
+          factory: true,
+          caliber: true,
+        },
+        optic: {
+          factory: true,
+        },
+        shootingHistories: true,
+      },
+    });
+
+    return result;
   }
 }

@@ -1,0 +1,55 @@
+import { Injectable } from '@nestjs/common';
+import { ShootingPracticeCreateDto } from './dto/shootingPracticeCreate.dto.js';
+import { ShootingPracticeDto } from './dto/shootingPractice.dto.js';
+import { InjectRepository } from '@nestjs/typeorm';
+import { AmmunitionStock } from '../database/entity/ammuinition-stock.entity.js';
+import { Repository } from 'typeorm';
+import { ShootingPractice } from '../database/entity/shooting-practice.entity.js';
+
+@Injectable()
+export class ShootingPracticeService {
+  constructor(
+    @InjectRepository(ShootingPractice)
+    private readonly repository: Repository<ShootingPractice>,
+  ) {}
+  public async create(
+    practiceCreateDto: ShootingPracticeCreateDto,
+    sub: string,
+  ): Promise<ShootingPracticeDto> {
+    const entity = this.repository.create({
+      userSubId: sub,
+      ammunition: practiceCreateDto.ammunition,
+      distance: practiceCreateDto.distance,
+      humidity: practiceCreateDto.humidity,
+      notes: practiceCreateDto.notes,
+      numberOfShots: practiceCreateDto.numberOfShots,
+      pressure: practiceCreateDto.pressure,
+      range: practiceCreateDto.range,
+      shootingAt: practiceCreateDto.shootingAt,
+      userSetup: {
+        id: practiceCreateDto.userSetupId,
+      },
+      temperature: practiceCreateDto.temperature,
+      windDirection: practiceCreateDto.windDirection,
+      windSpeed: practiceCreateDto.windSpeed,
+    });
+    const created = await this.repository.save(entity);
+    return this.mapToDto(created, practiceCreateDto.userSetupId);
+  }
+
+  private mapToDto(
+    entity: ShootingPractice,
+    userSetupid: number,
+  ): ShootingPracticeDto {
+    return {
+      ...entity,
+      setup: {
+        opticFactoryName: entity.userSetup.optic.factory.name,
+        opticName: entity.userSetup.optic.name,
+        weaponFactoryName: entity.userSetup.weapon.factory.name,
+        weaponName: entity.userSetup.weapon.name,
+      },
+      userSetupId: userSetupid,
+    };
+  }
+}

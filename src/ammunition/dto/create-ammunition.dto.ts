@@ -18,4 +18,9 @@ export class CreateAmmunitionDto {
     type: FactoryDto,
   })
   factory: FactoryDto;
+
+  @ApiProperty()
+  weight: number;
+  @ApiProperty()
+  ballisticCoefficient: number;
 }

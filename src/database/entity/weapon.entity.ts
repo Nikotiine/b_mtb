@@ -6,8 +6,20 @@ import { UserSetup } from './user-setup.entity.js';
 
 @Entity()
 export class Weapon extends CustomBase {
-  @Column()
+  @Column({
+    comment: 'Modele de l arme',
+  })
   name: string;
+
+  @Column({
+    comment: 'Longueur du canon en pouce',
+  })
+  barrelLength: number;
+
+  @Column({
+    comment: 'Pas de rayure du canon',
+  })
+  strips: string;
 
   @ManyToOne(() => Factory, (factory) => factory.weapons)
   factory: Relation<Factory>;

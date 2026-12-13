@@ -71,6 +71,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber22,
         initialSpeed: 320,
         description: 'Jaune',
+        weight: 40,
+        ballisticCoefficient: 0.29,
       },
       {
         name: 'Riffle match',
@@ -78,6 +80,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber22,
         initialSpeed: 320,
         description: 'Rouge',
+        weight: 40,
+        ballisticCoefficient: 0.29,
       },
       {
         name: 'Long range match',
@@ -85,6 +89,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber22,
         initialSpeed: 320,
         description: 'Rose',
+        weight: 40,
+        ballisticCoefficient: 0.29,
       },
       {
         name: 'Hight velocity',
@@ -92,6 +98,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber22,
         initialSpeed: 320,
         description: 'Orange',
+        weight: 40,
+        ballisticCoefficient: 0.29,
       },
       {
         name: 'Long range match',
@@ -99,6 +107,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber22,
         initialSpeed: 350,
         description: 'Jaune',
+        weight: 40,
+        ballisticCoefficient: 0.29,
       },
       {
         name: 'Club',
@@ -106,6 +116,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber22,
         initialSpeed: 310,
         description: 'Orange',
+        weight: 40,
+        ballisticCoefficient: 0.29,
       },
       {
         name: 'Riffle',
@@ -113,6 +125,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber22,
         initialSpeed: 320,
         description: '',
+        weight: 40,
+        ballisticCoefficient: 0.29,
       },
       {
         name: 'Semi auto',
@@ -120,6 +134,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber22,
         initialSpeed: 320,
         description: '',
+        weight: 40,
+        ballisticCoefficient: 0.29,
       },
       {
         name: 'Biathlon',
@@ -127,6 +143,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber22,
         initialSpeed: 320,
         description: '',
+        weight: 40,
+        ballisticCoefficient: 0.29,
       },
       {
         name: 'Tac 22',
@@ -134,6 +152,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber22,
         initialSpeed: 320,
         description: '',
+        weight: 40,
+        ballisticCoefficient: 0.29,
       },
       {
         name: 'Eco speed',
@@ -141,6 +161,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber22,
         initialSpeed: 520,
         description: '',
+        weight: 40,
+        ballisticCoefficient: 0.29,
       },
       {
         name: 'Standard',
@@ -148,6 +170,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber222,
         initialSpeed: 920,
         description: 'Rouge',
+        weight: 50,
+        ballisticCoefficient: 0.19,
       },
       {
         name: '55 grs FMJ',
@@ -155,6 +179,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber222,
         initialSpeed: 920,
         description: 'Bleu',
+        weight: 50,
+        ballisticCoefficient: 0.19,
       },
       {
         name: 'FMJ soft point',
@@ -162,6 +188,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber222,
         initialSpeed: 920,
         description: 'Noir',
+        weight: 50,
+        ballisticCoefficient: 0.19,
       },
       {
         name: '50 grs match',
@@ -169,6 +197,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber222,
         initialSpeed: 920,
         description: 'Rouge',
+        weight: 50,
+        ballisticCoefficient: 0.19,
       },
       {
         name: 'SoftHead',
@@ -176,6 +206,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber222,
         initialSpeed: 920,
         description: 'Noir',
+        weight: 50,
+        ballisticCoefficient: 0.19,
       },
       {
         name: 'FMJ 124',
@@ -183,6 +215,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber9mm,
         initialSpeed: 450,
         description: '',
+        weight: 124,
+        ballisticCoefficient: 0.459,
       },
       {
         name: 'Standard 9mm',
@@ -190,6 +224,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber9mm,
         initialSpeed: 450,
         description: '',
+        weight: 124,
+        ballisticCoefficient: 0.459,
       },
       {
         name: '124 grains 9mm',
@@ -197,6 +233,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber9mm,
         initialSpeed: 450,
         description: '',
+        weight: 124,
+        ballisticCoefficient: 0.459,
       },
       {
         name: '124 grains 9mm',
@@ -204,6 +242,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber9mm,
         initialSpeed: 450,
         description: '',
+        weight: 124,
+        ballisticCoefficient: 0.459,
       },
       {
         name: 'Low recoil',
@@ -211,6 +251,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber12,
         initialSpeed: 450,
         description: '',
+        weight: 124,
+        ballisticCoefficient: 0.459,
       },
       {
         name: 'Slug',
@@ -218,6 +260,8 @@ export default class AmmunitionSeeder implements Seeder {
         caliber: caliber12,
         initialSpeed: 450,
         description: '',
+        weight: 124,
+        ballisticCoefficient: 0.459,
       },
     ];
     const repository = dataSource.getRepository(Ammunition);
@@ -229,6 +273,8 @@ export default class AmmunitionSeeder implements Seeder {
           caliber: ammo.caliber,
           factory: ammo.factory,
           initialSpeed: ammo.initialSpeed,
+          weight: ammo.weight,
+          ballisticCoefficient: ammo.ballisticCoefficient,
         },
       ]);
     }

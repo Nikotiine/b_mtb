@@ -11,6 +11,8 @@ import { CaliberModule } from './caliber/caliber.module.js';
 import { AmmunitionStockModule } from './ammunition-stock/ammunition-stock.module.js';
 import { UserSetupModule } from './user-setup/user-setup.module.js';
 import { WeaponModule } from './weapon/weapon.module.js';
+import { OpticModule } from './optic/optic.module.js';
+import { ShootingPracticeModule } from './shooting-practice/shooting-practice.module.js';
 
 @Module({
   imports: [
@@ -23,6 +25,8 @@ import { WeaponModule } from './weapon/weapon.module.js';
     AmmunitionStockModule,
     UserSetupModule,
     WeaponModule,
+    OpticModule,
+    ShootingPracticeModule,
   ],
   controllers: [AppController],
   providers: [AppService],

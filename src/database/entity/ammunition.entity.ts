@@ -27,8 +27,23 @@ export class Ammunition extends CustomBase {
   @ManyToOne(() => Caliber, (caliber) => caliber.ammunitions)
   caliber: Relation<Caliber>;
 
-  @Column()
+  @Column({
+    comment: 'Vitesse constructeur',
+  })
   initialSpeed: number;
+
+  @Column({
+    comment: 'Poids de l ogive (en grains)',
+  })
+  weight: number;
+
+  @Column({
+    comment: 'Coefficiant ballisitique constructeur',
+    type: 'numeric',
+    precision: 10, // Nombre total de chiffres significatifs
+    scale: 4,
+  })
+  ballisticCoefficient: number;
 
   @OneToMany(() => AmmunitionStock, (stock) => stock.ammunition)
   stock: Relation<AmmunitionStock>[];
