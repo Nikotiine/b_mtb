@@ -17,4 +17,9 @@ export class AmmunitionFilter extends BaseFilter {
   @IsOptional()
   @IsString()
   name?: string;
+
+  @ApiPropertyOptional({ description: 'identifiant de l utilisateur' })
+  @IsOptional()
+  @IsString()
+  userSubId?: string;
 }

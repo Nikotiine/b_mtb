@@ -34,7 +34,22 @@ export class ShootingPracticeService {
       windSpeed: practiceCreateDto.windSpeed,
     });
     const created = await this.repository.save(entity);
-    return this.mapToDto(created, practiceCreateDto.userSetupId);
+    const saved = await this.repository.findOneOrFail({
+      where: {
+        id: created.id,
+      },
+      relations: {
+        userSetup: {
+          optic: {
+            factory: true,
+          },
+          weapon: {
+            factory: true,
+          },
+        },
+      },
+    });
+    return this.mapToDto(saved, practiceCreateDto.userSetupId);
   }
 
   private mapToDto(

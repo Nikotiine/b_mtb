@@ -1,5 +1,11 @@
 import { Body, Controller, Post, UseGuards } from '@nestjs/common';
-import { ApiBody, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBody,
+  ApiCreatedResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+} from '@nestjs/swagger';
 import { ShootingPracticeService } from './shooting-practice.service.js';
 import { AmmunitionStockDto } from '../ammunition-stock/dto/ammunition-stock.dto.js';
 import { AmmunitionStockCreateDto } from '../ammunition-stock/dto/ammunition-stock-create.dto.js';
@@ -16,7 +22,7 @@ export class ShootingPracticeController {
   constructor(private readonly service: ShootingPracticeService) {}
 
   @Post('')
-  @ApiOkResponse({
+  @ApiCreatedResponse({
     type: ShootingPracticeDto,
   })
   @ApiBody({

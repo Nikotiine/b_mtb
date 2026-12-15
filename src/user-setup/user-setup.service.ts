@@ -51,10 +51,24 @@ export class UserSetupService {
         optic: {
           factory: true,
         },
-        shootingHistories: true,
+        shootingHistories: {
+          ammunition: {
+            factory: true,
+          },
+        },
       },
     });
 
-    return result;
+    return {
+      ...result,
+      shootingHPractice: result.shootingHistories.map((s) => {
+        return {
+          ammunition: `${s.ammunition.factory.name}-${s.ammunition.name}`,
+          numberOfShots: s.numberOfShots,
+          distance: s.distance,
+          range: s.range,
+        };
+      }),
+    };
   }
 }

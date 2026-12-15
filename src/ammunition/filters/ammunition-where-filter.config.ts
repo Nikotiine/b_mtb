@@ -9,4 +9,9 @@ export const ammunitionWhereFilterConfig: FilterConfig<AmmunitionFilter> = {
   },
   caliberId: { type: 'relation-number', relation: 'caliber', property: 'id' },
   name: { type: 'string' },
+  userSubId: {
+    type: 'relation-string',
+    relation: 'stock',
+    property: 'userSubId',
+  },
 };
