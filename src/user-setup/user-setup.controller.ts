@@ -67,7 +67,6 @@ export class UserSetupController {
   })
   public async findById(
     @Param(SwaggerDescription.ID_PARAM) id: number,
-    @CurrentUser() user: UserDto,
   ): Promise<UserSetupDto> {
     return await this.service.findById(id);
   }

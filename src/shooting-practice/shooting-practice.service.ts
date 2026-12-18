@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ShootingPracticeCreateDto } from './dto/shootingPracticeCreate.dto.js';
 import { ShootingPracticeDto } from './dto/shootingPractice.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
-import { AmmunitionStock } from '../database/entity/ammuinition-stock.entity.js';
+
 import { Repository } from 'typeorm';
 import { ShootingPractice } from '../database/entity/shooting-practice.entity.js';
 
@@ -66,5 +66,24 @@ export class ShootingPracticeService {
       },
       userSetupId: userSetupid,
     };
+  }
+
+  async findById(id: number): Promise<ShootingPracticeDto> {
+    const practice = await this.repository.findOneOrFail({
+      where: {
+        id: id,
+      },
+      relations: {
+        userSetup: {
+          optic: {
+            factory: true,
+          },
+          weapon: {
+            factory: true,
+          },
+        },
+      },
+    });
+    return this.mapToDto(practice, practice.userSetup.id);
   }
 }

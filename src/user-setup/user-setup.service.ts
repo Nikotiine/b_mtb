@@ -67,6 +67,14 @@ export class UserSetupService {
           numberOfShots: s.numberOfShots,
           distance: s.distance,
           range: s.range,
+          pressure: s.pressure,
+          id: s.id,
+          humidity: s.humidity,
+          shootingAt: s.shootingAt,
+          notes: s.notes,
+          windSpeed: s.windSpeed,
+          windDirection: s.windDirection,
+          temperature: s.temperature,
         };
       }),
     };
