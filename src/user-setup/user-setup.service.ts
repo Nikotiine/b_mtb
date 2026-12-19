@@ -75,6 +75,12 @@ export class UserSetupService {
           windSpeed: s.windSpeed,
           windDirection: s.windDirection,
           temperature: s.temperature,
+          driftCorrection: s.driftCorrection,
+          elevationCorrection: s.elevationCorrection,
+          spread: s.spread,
+          maxAmmoSpeed: s.maxAmmoSpeed,
+          minAmmoSpeed: s.minAmmoSpeed,
+          standardDeviation: s.standardDeviation,
         };
       }),
     };

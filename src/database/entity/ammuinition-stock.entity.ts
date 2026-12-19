@@ -11,16 +11,19 @@ export class AmmunitionStock extends CustomBase {
 
   @Column({
     comment: 'Conditionement des boites',
+    default: 50,
   })
   boxPackaging: number;
 
   @Column({
     comment: 'Quantite hors boite(relicat)',
+    default: 0,
   })
   quantityOutOfBox: number;
 
   @ManyToOne(() => Ammunition, (ammunition) => ammunition.stock)
   ammunition: Relation<Ammunition>;
+
   @Column()
   userSubId: string;
 }

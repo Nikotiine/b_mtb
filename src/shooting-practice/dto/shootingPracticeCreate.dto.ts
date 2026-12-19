@@ -39,4 +39,22 @@ export class ShootingPracticeCreateDto {
 
   @ApiProperty()
   userSetupId: number;
+
+  @ApiProperty()
+  elevationCorrection: number;
+
+  @ApiProperty()
+  driftCorrection: number;
+
+  @ApiProperty()
+  standardDeviation: number;
+
+  @ApiProperty()
+  spread: number;
+
+  @ApiProperty()
+  minAmmoSpeed: number;
+
+  @ApiProperty()
+  maxAmmoSpeed: number;
 }

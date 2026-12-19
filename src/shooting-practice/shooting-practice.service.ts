@@ -32,6 +32,12 @@ export class ShootingPracticeService {
       temperature: practiceCreateDto.temperature,
       windDirection: practiceCreateDto.windDirection,
       windSpeed: practiceCreateDto.windSpeed,
+      elevationCorrection: practiceCreateDto.elevationCorrection,
+      driftCorrection: practiceCreateDto.driftCorrection,
+      spread: practiceCreateDto.spread,
+      maxAmmoSpeed: practiceCreateDto.maxAmmoSpeed,
+      minAmmoSpeed: practiceCreateDto.minAmmoSpeed,
+      standardDeviation: practiceCreateDto.standardDeviation,
     });
     const created = await this.repository.save(entity);
     const saved = await this.repository.findOneOrFail({
