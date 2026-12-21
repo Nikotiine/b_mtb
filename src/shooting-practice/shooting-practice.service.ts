@@ -1,10 +1,13 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
 import { ShootingPracticeCreateDto } from './dto/shootingPracticeCreate.dto.js';
 import { ShootingPracticeDto } from './dto/shootingPractice.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
 
 import { Repository } from 'typeorm';
 import { ShootingPractice } from '../database/entity/shooting-practice.entity.js';
+import { ShootingPracticeTableDto } from './dto/ShootingPracticeTable.dto.js';
+import { DeleteResultDto } from '../utils/delete-result.dto.js';
+import { NotFoundError } from 'rxjs';
 
 @Injectable()
 export class ShootingPracticeService {
@@ -74,7 +77,7 @@ export class ShootingPracticeService {
     };
   }
 
-  async findById(id: number): Promise<ShootingPracticeDto> {
+  public async findById(id: number): Promise<ShootingPracticeDto> {
     const practice = await this.repository.findOneOrFail({
       where: {
         id: id,
@@ -91,5 +94,67 @@ export class ShootingPracticeService {
       },
     });
     return this.mapToDto(practice, practice.userSetup.id);
+  }
+
+  async update(
+    id: number,
+    practiceTableDto: ShootingPracticeTableDto,
+  ): Promise<ShootingPracticeTableDto> {
+    const existingStock = await this.repository.findOne({
+      where: { id },
+    });
+    if (!existingStock) {
+      throw new Error('Stock not found');
+    }
+    const preload = await this.repository.preload({
+      id: practiceTableDto.id,
+      standardDeviation: practiceTableDto.elevationCorrection,
+      windDirection: practiceTableDto.windDirection,
+      temperature: practiceTableDto.temperature,
+      shootingAt: practiceTableDto.shootingAt,
+      range: practiceTableDto.range,
+      pressure: practiceTableDto.pressure,
+      numberOfShots: practiceTableDto.numberOfShots,
+      notes: practiceTableDto.notes,
+      distance: practiceTableDto.distance,
+      driftCorrection: practiceTableDto.driftCorrection,
+      elevationCorrection: practiceTableDto.elevationCorrection,
+      humidity: practiceTableDto.humidity,
+      maxAmmoSpeed: practiceTableDto.maxAmmoSpeed,
+      minAmmoSpeed: practiceTableDto.minAmmoSpeed,
+      spread: practiceTableDto.spread,
+      windSpeed: practiceTableDto.windSpeed,
+    });
+    if (preload) {
+      const updated = await this.repository.save(preload);
+      return this.mapEntityToTableDto(updated);
+    }
+
+    return practiceTableDto;
+  }
+
+  private mapEntityToTableDto(
+    entity: ShootingPractice,
+  ): ShootingPracticeTableDto {
+    return {
+      ...entity,
+      ammunition: `${entity.ammunition.factory.name}-${entity.ammunition.name}`,
+    };
+  }
+
+  public async delete(id: number): Promise<DeleteResultDto> {
+    const result = await this.repository.delete(id);
+
+    if (
+      result.affected === null ||
+      result.affected === undefined ||
+      result.affected === 0
+    ) {
+      throw new NotFoundException('Suppression impossible id inconnu');
+    }
+    return {
+      id: id,
+      deleted: result.affected > 0,
+    };
   }
 }

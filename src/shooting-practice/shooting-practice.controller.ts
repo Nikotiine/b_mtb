@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  Post,
+  Put,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBody,
   ApiCreatedResponse,
@@ -17,6 +26,8 @@ import { UserDto } from '../auth/dto/user.dto.js';
 import { ShootingPracticeDto } from './dto/shootingPractice.dto.js';
 import { ShootingPracticeCreateDto } from './dto/shootingPracticeCreate.dto.js';
 import { UserSetupDto } from '../user-setup/dto/user-setup.dto.js';
+import { ShootingPracticeTableDto } from './dto/ShootingPracticeTable.dto.js';
+import { DeleteResultDto } from '../utils/delete-result.dto.js';
 
 @Controller('shooting-practice')
 @ApiTags('shooting-practice')
@@ -58,5 +69,45 @@ export class ShootingPracticeController {
     @Param(SwaggerDescription.ID_PARAM) id: number,
   ): Promise<ShootingPracticeDto> {
     return await this.service.findById(id);
+  }
+
+  @Put(SwaggerDescription.ID)
+  @UseGuards(JwtAuthGuard)
+  @ApiParam({
+    name: SwaggerDescription.ID_PARAM,
+  })
+  @ApiBody({
+    type: ShootingPracticeTableDto,
+  })
+  @ApiOperation({
+    summary: SwaggerDescription.UPDATE_SUMMARY,
+    description: 'Edition d une munition',
+  })
+  @ApiCreatedResponse({
+    type: ShootingPracticeTableDto,
+  })
+  public async edit(
+    @Param(SwaggerDescription.ID_PARAM) id: number,
+    @Body() practiceTableDto: ShootingPracticeTableDto,
+  ): Promise<ShootingPracticeTableDto> {
+    return await this.service.update(id, practiceTableDto);
+  }
+
+  @Delete(SwaggerDescription.ID)
+  @UseGuards(JwtAuthGuard)
+  @ApiParam({
+    name: SwaggerDescription.ID_PARAM,
+  })
+  @ApiOperation({
+    summary: SwaggerDescription.DELETE_SUMMARY,
+    description: 'Suppression d une seance',
+  })
+  @ApiOkResponse({
+    type: DeleteResultDto,
+  })
+  public async delete(
+    @Param(SwaggerDescription.ID_PARAM) id: number,
+  ): Promise<DeleteResultDto> {
+    return await this.service.delete(id);
   }
 }

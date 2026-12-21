@@ -86,4 +86,6 @@ export class AmmunitionStockController {
   ): Promise<AmmunitionStockDto> {
     return await this.service.update(id, stock, user.sub);
   }
+
+
 }

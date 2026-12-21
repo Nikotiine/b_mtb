@@ -8,7 +8,7 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('Ma table ballistique ')
     .setDescription('Ma table ballistique API')
-    .setVersion('0.0.1')
+    .setVersion('0.1.0')
     .addBearerAuth(
       {
         type: 'http',
