@@ -1,6 +1,7 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { APP_VERSION } from './utils/app-version.js';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
@@ -8,7 +9,7 @@ async function bootstrap() {
   const config = new DocumentBuilder()
     .setTitle('Ma table ballistique ')
     .setDescription('Ma table ballistique API')
-    .setVersion('0.1.0')
+    .setVersion(APP_VERSION)
     .addBearerAuth(
       {
         type: 'http',

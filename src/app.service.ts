@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { APP_VERSION } from './utils/app-version.js';
 
 @Injectable()
 export class AppService {
   getVersion(): string {
-    return 'Version back end 0.1.0';
+    return `${APP_VERSION}`;
   }
 }
