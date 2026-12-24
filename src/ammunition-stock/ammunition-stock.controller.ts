@@ -1,8 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   Param,
+  ParseIntPipe,
   Post,
   Put,
   UseGuards,
@@ -22,6 +24,7 @@ import { AmmunitionStockService } from './ammunition-stock.service.js';
 import { AmmunitionStockDto } from './dto/ammunition-stock.dto.js';
 import { UserDto } from '../auth/dto/user.dto.js';
 import { AmmunitionStockCreateDto } from './dto/ammunition-stock-create.dto.js';
+import { DeleteResultDto } from '../utils/delete-result.dto.js';
 
 @Controller('ammunition-stock')
 @ApiTags('ammunition-stock')
@@ -87,5 +90,17 @@ export class AmmunitionStockController {
     return await this.service.update(id, stock, user.sub);
   }
 
-
+  @Delete(SwaggerDescription.ID)
+  @ApiParam({ name: SwaggerDescription.ID_PARAM, type: Number })
+  @ApiOperation({
+    summary: 'Suppression définitive',
+    description: "Suppression d'une ligne de stock de l'utilisateur",
+  })
+  @ApiOkResponse({ type: DeleteResultDto })
+  public async delete(
+    @Param(SwaggerDescription.ID_PARAM, ParseIntPipe) id: number,
+    @CurrentUser() user: UserDto,
+  ): Promise<DeleteResultDto> {
+    return this.service.delete(id, user.sub);
+  }
 }

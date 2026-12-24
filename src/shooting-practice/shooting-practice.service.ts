@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ShootingPracticeCreateDto } from './dto/shootingPracticeCreate.dto.js';
 import { ShootingPracticeDto } from './dto/shootingPractice.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
@@ -142,8 +146,11 @@ export class ShootingPracticeService {
     };
   }
 
-  public async delete(id: number): Promise<DeleteResultDto> {
-    const result = await this.repository.delete(id);
+  public async delete(id: number, userSub: string): Promise<DeleteResultDto> {
+    if (!userSub) {
+      throw new UnauthorizedException();
+    }
+    const result = await this.repository.delete({ id, userSubId: userSub });
 
     if (
       result.affected === null ||

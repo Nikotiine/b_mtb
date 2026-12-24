@@ -107,7 +107,8 @@ export class ShootingPracticeController {
   })
   public async delete(
     @Param(SwaggerDescription.ID_PARAM) id: number,
+    @CurrentUser() user: UserDto,
   ): Promise<DeleteResultDto> {
-    return await this.service.delete(id);
+    return await this.service.delete(id, user.sub);
   }
 }

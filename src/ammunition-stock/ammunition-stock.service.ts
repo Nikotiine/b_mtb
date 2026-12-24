@@ -1,4 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import {
+  Injectable,
+  NotFoundException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { AmmunitionStock } from '../database/entity/ammuinition-stock.entity.js';
@@ -6,6 +10,7 @@ import { AmmunitionStockDto } from './dto/ammunition-stock.dto.js';
 import { AmmunitionStockCreateDto } from './dto/ammunition-stock-create.dto.js';
 import { AmmunitionDto } from '../ammunition/dto/ammunition.dto.js';
 import { Ammunition } from '../database/entity/ammunition.entity.js';
+import { DeleteResultDto } from '../utils/delete-result.dto.js';
 
 @Injectable()
 export class AmmunitionStockService {
@@ -68,6 +73,21 @@ export class AmmunitionStockService {
       },
     });
     return result;
+  }
+
+  public async delete(id: number, userSub: string): Promise<DeleteResultDto> {
+    if (!userSub) {
+      throw new UnauthorizedException();
+    }
+
+    const result = await this.ammunitionStockRepository.delete({
+      id,
+      userSubId: userSub,
+    });
+    if (!result.affected) {
+      throw new NotFoundException('Suppression impossible id inconnu');
+    }
+    return { id, deleted: true };
   }
 
   public async findByCaliberId(

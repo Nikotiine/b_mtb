@@ -1,20 +1,16 @@
-import { Test, TestingModule } from '@nestjs/testing';
+import type { UserDto } from '../auth/dto/user.dto.js';
 import { AmmunitionStockController } from './ammunition-stock.controller.js';
+import type { AmmunitionStockService } from './ammunition-stock.service.js';
 
-describe('AmmunitionStockController', () => {
-  let controller: AmmunitionStockController;
+describe('AmmunitionStockController.delete', () => {
+  it('passes the authenticated subject to the service', async () => {
+    const deleteStock = vi.fn().mockResolvedValue({ id: 42, deleted: true });
+    const controller = new AmmunitionStockController({
+      delete: deleteStock,
+    } as unknown as AmmunitionStockService);
 
-  beforeEach(async () => {
-    const module: TestingModule = await Test.createTestingModule({
-      controllers: [AmmunitionStockController],
-    }).compile();
+    await controller.delete(42, { sub: 'owner' } as UserDto);
 
-    controller = module.get<AmmunitionStockController>(
-      AmmunitionStockController,
-    );
-  });
-
-  it('should be defined', () => {
-    expect(controller).toBeDefined();
+    expect(deleteStock).toHaveBeenCalledWith(42, 'owner');
   });
 });
