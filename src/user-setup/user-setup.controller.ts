@@ -1,4 +1,15 @@
-import { Body, Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
 import {
   ApiBody,
   ApiCreatedResponse,
@@ -14,6 +25,10 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator.js';
 import { UserDto } from '../auth/dto/user.dto.js';
 import { UserSetupDto } from './dto/user-setup.dto.js';
 import { UserSetupCreateDto } from './dto/user-setup-create.dto.js';
+import {
+  ShotCountDto,
+  UpdateShotCountDto,
+} from './dto/update-shot-count.dto.js';
 
 @Controller('user-setup')
 @ApiTags('user-setup')
@@ -53,6 +68,20 @@ export class UserSetupController {
     return await this.service.create(user.sub, setup);
   }
 
+  @Patch(':id/shot-count')
+  @UseGuards(JwtAuthGuard)
+  @UsePipes(new ValidationPipe({ transform: true }))
+  @ApiOperation({ summary: 'Modifier le compteur de coups du setup' })
+  @ApiOkResponse({ type: ShotCountDto })
+  @ApiBody({ type: UpdateShotCountDto })
+  public async updateShotCount(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() input: UpdateShotCountDto,
+    @CurrentUser() user: UserDto,
+  ): Promise<ShotCountDto> {
+    return this.service.updateShotCount(id, user.sub, input.totalShots);
+  }
+
   @Get(SwaggerDescription.FIND_BY_ID)
   @ApiOkResponse({
     type: UserSetupDto,
@@ -66,8 +95,9 @@ export class UserSetupController {
     name: SwaggerDescription.ID_PARAM,
   })
   public async findById(
-    @Param(SwaggerDescription.ID_PARAM) id: number,
+    @Param(SwaggerDescription.ID_PARAM, ParseIntPipe) id: number,
+    @CurrentUser() user: UserDto,
   ): Promise<UserSetupDto> {
-    return await this.service.findById(id);
+    return await this.service.findById(id, user.sub);
   }
 }
