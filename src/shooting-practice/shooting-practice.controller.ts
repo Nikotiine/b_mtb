@@ -4,9 +4,12 @@ import {
   Delete,
   Get,
   Param,
+  ParseIntPipe,
   Post,
   Put,
   UseGuards,
+  UsePipes,
+  ValidationPipe,
 } from '@nestjs/common';
 import {
   ApiBody,
@@ -46,6 +49,7 @@ export class ShootingPracticeController {
     description: 'Retourne la seance de tir creer',
   })
   @UseGuards(JwtAuthGuard)
+  @UsePipes(new ValidationPipe({ transform: true }))
   public async create(
     @Body() stock: ShootingPracticeCreateDto,
     @CurrentUser() user: UserDto,
@@ -73,6 +77,7 @@ export class ShootingPracticeController {
 
   @Put(SwaggerDescription.ID)
   @UseGuards(JwtAuthGuard)
+  @UsePipes(new ValidationPipe({ transform: true }))
   @ApiParam({
     name: SwaggerDescription.ID_PARAM,
   })
@@ -87,10 +92,11 @@ export class ShootingPracticeController {
     type: ShootingPracticeTableDto,
   })
   public async edit(
-    @Param(SwaggerDescription.ID_PARAM) id: number,
+    @Param(SwaggerDescription.ID_PARAM, ParseIntPipe) id: number,
     @Body() practiceTableDto: ShootingPracticeTableDto,
+    @CurrentUser() user: UserDto,
   ): Promise<ShootingPracticeTableDto> {
-    return await this.service.update(id, practiceTableDto);
+    return await this.service.update(id, practiceTableDto, user.sub);
   }
 
   @Delete(SwaggerDescription.ID)

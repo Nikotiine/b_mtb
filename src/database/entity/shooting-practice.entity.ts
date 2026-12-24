@@ -3,6 +3,11 @@ import { UserSetup } from './user-setup.entity.js';
 import { Ammunition } from './ammunition.entity.js';
 import { CustomBase } from './custom-base.js';
 
+const decimalTransformer = {
+  to: (value: number) => value,
+  from: (value: string | null) => (value === null ? null : Number(value)),
+};
+
 @Entity()
 export class ShootingPractice extends CustomBase {
   @ManyToOne(() => UserSetup, (userSetup) => userSetup.shootingHistories)
@@ -29,6 +34,10 @@ export class ShootingPractice extends CustomBase {
   @Column({
     comment: 'Temparature lors de la seance',
     default: 20,
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    transformer: decimalTransformer,
   })
   temperature: number;
 
@@ -41,6 +50,10 @@ export class ShootingPractice extends CustomBase {
   @Column({
     comment: 'vistesse du vent',
     default: 0,
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    transformer: decimalTransformer,
   })
   windSpeed: number;
 
@@ -54,7 +67,8 @@ export class ShootingPractice extends CustomBase {
     default: 1013,
     type: 'numeric',
     precision: 10, // Nombre total de chiffres significatifs
-    scale: 4,
+    scale: 2,
+    transformer: decimalTransformer,
   })
   pressure: number;
 
