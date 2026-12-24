@@ -5,6 +5,70 @@ import {
 } from '@nestjs/common';
 import type { Repository } from 'typeorm';
 import { ShootingPractice } from '../database/entity/shooting-practice.entity.js';
+import { UserSetup } from '../database/entity/user-setup.entity.js';
+import type { ShootingPracticeCreateDto } from './dto/shootingPracticeCreate.dto.js';
+
+describe('ShootingPracticeService.create', () => {
+  const lockSetup = vi.fn();
+  const create = vi.fn((value) => value);
+  const save = vi.fn().mockResolvedValue({ id: 1 });
+  const findOneOrFail = vi.fn().mockResolvedValue({
+    id: 1,
+    userSetup: {
+      optic: { name: 'O', factory: { name: 'F' } },
+      weapon: { name: 'W', factory: { name: 'F' } },
+    },
+  });
+  const manager = {
+    getRepository: (entity: unknown) =>
+      entity === UserSetup
+        ? { findOne: lockSetup }
+        : { create, save, findOneOrFail },
+  };
+  const service = new ShootingPracticeService({
+    manager: {
+      transaction: (callback: (value: unknown) => unknown) => callback(manager),
+    },
+  } as unknown as Repository<ShootingPractice>);
+  const practice = { userSetupId: 5, numberOfShots: 10 };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    lockSetup.mockResolvedValue({ id: 5 });
+  });
+
+  it('locks the owner setup before saving a session', async () => {
+    await service.create(practice as ShootingPracticeCreateDto, 'owner');
+    expect(lockSetup).toHaveBeenCalledWith({
+      where: { id: 5, userSubId: 'owner' },
+      lock: { mode: 'pessimistic_write' },
+    });
+    expect(save).toHaveBeenCalledWith(
+      expect.objectContaining({
+        userSubId: 'owner',
+        userSetup: { id: 5 },
+        numberOfShots: 10,
+      }),
+    );
+    expect(lockSetup.mock.invocationCallOrder[0]).toBeLessThan(
+      save.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('rejects foreign setups and invalid shot counts without saving', async () => {
+    lockSetup.mockResolvedValue(null);
+    await expect(
+      service.create(practice as ShootingPracticeCreateDto, 'other'),
+    ).rejects.toBeInstanceOf(NotFoundException);
+    await expect(
+      service.create(
+        { ...practice, numberOfShots: -1 } as ShootingPracticeCreateDto,
+        'owner',
+      ),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(save).not.toHaveBeenCalled();
+  });
+});
 import { ShootingPracticeService } from './shooting-practice.service.js';
 import type { ShootingPracticeTableDto } from './dto/ShootingPracticeTable.dto.js';
 
@@ -32,14 +96,25 @@ const practice = {
 describe('ShootingPracticeService.update', () => {
   const update = vi.fn();
   const findOne = vi.fn();
+  const lockSetup = vi.fn();
+  const practiceRepository = { update, findOne };
+  const manager = {
+    getRepository: (entity: unknown) =>
+      entity === UserSetup ? { findOne: lockSetup } : practiceRepository,
+  };
   const service = new ShootingPracticeService({
-    update,
-    findOne,
+    ...practiceRepository,
+    manager: {
+      transaction: (callback: (manager: unknown) => unknown) =>
+        callback(manager),
+    },
   } as unknown as Repository<ShootingPractice>);
 
   beforeEach(() => {
     update.mockReset();
     findOne.mockReset();
+    findOne.mockResolvedValueOnce({ userSetup: { id: 5 } });
+    lockSetup.mockReset().mockResolvedValue({ id: 5 });
   });
 
   it('updates only the owner, preserves independent values and reloads relations', async () => {
@@ -67,7 +142,7 @@ describe('ShootingPracticeService.update', () => {
         notes: '',
       }),
     );
-    expect(findOne).toHaveBeenCalledWith({
+    expect(findOne).toHaveBeenLastCalledWith({
       where: { id: 42, userSubId: 'owner' },
       relations: { ammunition: { factory: true } },
     });
@@ -90,7 +165,7 @@ describe('ShootingPracticeService.update', () => {
     expect(update).not.toHaveBeenCalled();
   });
 
-  it('returns the same 404 for missing and foreign sessions without loading relations', async () => {
+  it('returns the same 404 for missing and foreign sessions without loading ammunition', async () => {
     update.mockResolvedValue({ affected: 0 });
     await expect(service.update(42, practice, 'other')).rejects.toBeInstanceOf(
       NotFoundException,
@@ -99,7 +174,11 @@ describe('ShootingPracticeService.update', () => {
       expect.objectContaining({ id: 42, userSubId: 'other' }),
       expect.anything(),
     );
-    expect(findOne).not.toHaveBeenCalled();
+    expect(findOne).toHaveBeenCalledTimes(1);
+    expect(findOne).toHaveBeenCalledWith({
+      where: { id: 42, userSubId: 'other' },
+      relations: { userSetup: true },
+    });
   });
 
   it('does not report success when the updated row cannot be reloaded', async () => {
@@ -113,12 +192,25 @@ describe('ShootingPracticeService.update', () => {
 
 describe('ShootingPracticeService.delete', () => {
   const deleteRow = vi.fn();
+  const findPractice = vi.fn();
+  const lockSetup = vi.fn();
+  const practiceRepository = { delete: deleteRow, findOne: findPractice };
+  const manager = {
+    getRepository: (entity: unknown) =>
+      entity === UserSetup ? { findOne: lockSetup } : practiceRepository,
+  };
   const service = new ShootingPracticeService({
-    delete: deleteRow,
+    ...practiceRepository,
+    manager: {
+      transaction: (callback: (manager: unknown) => unknown) =>
+        callback(manager),
+    },
   } as unknown as Repository<ShootingPractice>);
 
   beforeEach(() => {
     deleteRow.mockReset();
+    findPractice.mockReset().mockResolvedValue({ userSetup: { id: 5 } });
+    lockSetup.mockReset().mockResolvedValue({ id: 5 });
   });
 
   it('deletes only the matching user session', async () => {
@@ -129,6 +221,10 @@ describe('ShootingPracticeService.delete', () => {
       deleted: true,
     });
     expect(deleteRow).toHaveBeenCalledWith({ id: 42, userSubId: 'owner' });
+    expect(lockSetup).toHaveBeenCalledWith({
+      where: { id: 5, userSubId: 'owner' },
+      lock: { mode: 'pessimistic_write' },
+    });
   });
 
   it('does not disclose a missing or another user session', async () => {
@@ -143,6 +239,14 @@ describe('ShootingPracticeService.delete', () => {
   it('rejects a token without a subject before accessing the repository', async () => {
     await expect(service.delete(42, '')).rejects.toBeInstanceOf(
       UnauthorizedException,
+    );
+    expect(deleteRow).not.toHaveBeenCalled();
+  });
+
+  it('refuses deletion when the setup belongs to someone else', async () => {
+    lockSetup.mockResolvedValue(null);
+    await expect(service.delete(42, 'other')).rejects.toBeInstanceOf(
+      NotFoundException,
     );
     expect(deleteRow).not.toHaveBeenCalled();
   });

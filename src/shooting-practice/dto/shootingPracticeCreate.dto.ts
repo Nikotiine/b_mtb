@@ -43,6 +43,9 @@ export class ShootingPracticeCreateDto {
   notes: string;
 
   @ApiProperty()
+  @IsInt()
+  @Min(0)
+  @Max(2147483647)
   numberOfShots: number;
 
   @ApiProperty({
@@ -51,6 +54,9 @@ export class ShootingPracticeCreateDto {
   ammunition: AmmunitionDto;
 
   @ApiProperty()
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
   userSetupId: number;
 
   @ApiProperty()

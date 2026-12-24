@@ -15,7 +15,7 @@ export class ShootingPracticeTableDto {
 
   @ApiProperty()
   @IsInt()
-  @Min(-2147483648)
+  @Min(0)
   @Max(2147483647)
   numberOfShots: number;
 

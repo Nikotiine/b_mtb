@@ -8,6 +8,10 @@ export class UserSetupDto extends UserSetupCreateDto {
   id: number;
   @ApiProperty()
   userSubId: string;
+  @ApiProperty({ description: 'Nombre de coups des séances du setup' })
+  recordedShots: number;
+  @ApiProperty({ description: 'Nombre total de coups pour le setup' })
+  totalShots: number;
   @ApiPropertyOptional({
     type: [ShootingPracticeTableDto],
   })
