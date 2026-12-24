@@ -1,57 +1,109 @@
 import { ApiProperty } from '@nestjs/swagger';
+import {
+  IsDateString,
+  IsInt,
+  IsNumber,
+  IsString,
+  Max,
+  Min,
+} from 'class-validator';
 
 export class ShootingPracticeTableDto {
   @ApiProperty()
+  @IsString()
   range: string;
 
   @ApiProperty()
+  @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   numberOfShots: number;
 
   @ApiProperty()
+  @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   distance: number;
 
   @ApiProperty()
+  @IsString()
   ammunition: string;
 
   @ApiProperty()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(-99999999.99)
+  @Max(99999999.99)
   pressure: number;
 
   @ApiProperty()
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
   id: number;
 
   @ApiProperty()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(-99999999.99)
+  @Max(99999999.99)
   temperature: number;
 
   @ApiProperty()
+  @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   humidity: number;
 
   @ApiProperty()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(-99999999.99)
+  @Max(99999999.99)
   windSpeed: number;
 
   @ApiProperty()
+  @IsString()
   windDirection: string;
 
   @ApiProperty()
+  @IsString()
   notes: string;
 
   @ApiProperty()
+  @IsDateString()
   shootingAt: Date;
 
   @ApiProperty()
+  @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   elevationCorrection: number;
 
   @ApiProperty()
+  @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   driftCorrection: number;
 
   @ApiProperty()
+  @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   standardDeviation: number;
 
   @ApiProperty()
+  @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   spread: number;
 
   @ApiProperty()
+  @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   minAmmoSpeed: number;
 
   @ApiProperty()
+  @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   maxAmmoSpeed: number;
 }

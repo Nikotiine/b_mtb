@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -7,11 +8,10 @@ import { ShootingPracticeCreateDto } from './dto/shootingPracticeCreate.dto.js';
 import { ShootingPracticeDto } from './dto/shootingPractice.dto.js';
 import { InjectRepository } from '@nestjs/typeorm';
 
-import { Repository } from 'typeorm';
+import { IsNull, Repository } from 'typeorm';
 import { ShootingPractice } from '../database/entity/shooting-practice.entity.js';
 import { ShootingPracticeTableDto } from './dto/ShootingPracticeTable.dto.js';
 import { DeleteResultDto } from '../utils/delete-result.dto.js';
-import { NotFoundError } from 'rxjs';
 
 @Injectable()
 export class ShootingPracticeService {
@@ -103,38 +103,48 @@ export class ShootingPracticeService {
   async update(
     id: number,
     practiceTableDto: ShootingPracticeTableDto,
+    userSub: string,
   ): Promise<ShootingPracticeTableDto> {
-    const existingStock = await this.repository.findOne({
-      where: { id },
-    });
-    if (!existingStock) {
-      throw new Error('Stock not found');
+    if (!userSub) {
+      throw new UnauthorizedException();
     }
-    const preload = await this.repository.preload({
-      id: practiceTableDto.id,
-      standardDeviation: practiceTableDto.elevationCorrection,
-      windDirection: practiceTableDto.windDirection,
-      temperature: practiceTableDto.temperature,
-      shootingAt: practiceTableDto.shootingAt,
-      range: practiceTableDto.range,
-      pressure: practiceTableDto.pressure,
-      numberOfShots: practiceTableDto.numberOfShots,
-      notes: practiceTableDto.notes,
-      distance: practiceTableDto.distance,
-      driftCorrection: practiceTableDto.driftCorrection,
-      elevationCorrection: practiceTableDto.elevationCorrection,
-      humidity: practiceTableDto.humidity,
-      maxAmmoSpeed: practiceTableDto.maxAmmoSpeed,
-      minAmmoSpeed: practiceTableDto.minAmmoSpeed,
-      spread: practiceTableDto.spread,
-      windSpeed: practiceTableDto.windSpeed,
-    });
-    if (preload) {
-      const updated = await this.repository.save(preload);
-      return this.mapEntityToTableDto(updated);
+    if (id !== practiceTableDto.id) {
+      throw new BadRequestException('Identifiants de séance incohérents');
     }
 
-    return practiceTableDto;
+    const result = await this.repository.update(
+      { id, userSubId: userSub, deletedAt: IsNull() },
+      {
+        standardDeviation: practiceTableDto.standardDeviation,
+        windDirection: practiceTableDto.windDirection,
+        temperature: practiceTableDto.temperature,
+        shootingAt: practiceTableDto.shootingAt,
+        range: practiceTableDto.range,
+        pressure: practiceTableDto.pressure,
+        numberOfShots: practiceTableDto.numberOfShots,
+        notes: practiceTableDto.notes,
+        distance: practiceTableDto.distance,
+        driftCorrection: practiceTableDto.driftCorrection,
+        elevationCorrection: practiceTableDto.elevationCorrection,
+        humidity: practiceTableDto.humidity,
+        maxAmmoSpeed: practiceTableDto.maxAmmoSpeed,
+        minAmmoSpeed: practiceTableDto.minAmmoSpeed,
+        spread: practiceTableDto.spread,
+        windSpeed: practiceTableDto.windSpeed,
+      },
+    );
+    if (!result.affected) {
+      throw new NotFoundException('Séance introuvable');
+    }
+
+    const updated = await this.repository.findOne({
+      where: { id, userSubId: userSub },
+      relations: { ammunition: { factory: true } },
+    });
+    if (!updated) {
+      throw new NotFoundException('Séance introuvable');
+    }
+    return this.mapEntityToTableDto(updated);
   }
 
   private mapEntityToTableDto(
@@ -142,7 +152,9 @@ export class ShootingPracticeService {
   ): ShootingPracticeTableDto {
     return {
       ...entity,
-      ammunition: `${entity.ammunition.factory.name}-${entity.ammunition.name}`,
+      ammunition: [entity.ammunition?.factory?.name, entity.ammunition?.name]
+        .filter(Boolean)
+        .join('-'),
     };
   }
 
