@@ -76,6 +76,12 @@ export default class FactorySeeder implements Seeder {
       {
         name: SeedEnumFactory.DISCOVERY_OPTIC,
       },
+      {
+        name: SeedEnumFactory.HOLOSUN,
+      },
+      {
+        name: SeedEnumFactory.VORTEX,
+      },
     ];
     const repository = dataSource.getRepository(Factory);
     for (const factory of factories) {

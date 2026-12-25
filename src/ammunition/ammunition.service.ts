@@ -1,7 +1,12 @@
-import { BadRequestException, Injectable } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { Ammunition } from '../database/entity/ammunition.entity.js';
 import { InjectRepository } from '@nestjs/typeorm';
-import { FindOptionsWhere, Repository } from 'typeorm';
+import { FindOptionsWhere, QueryFailedError, Repository } from 'typeorm';
 import { CreateAmmunitionDto } from './dto/create-ammunition.dto.js';
 import { CodeError } from '../enums/code-error.enum.js';
 import { AmmunitionDto } from './dto/ammunition.dto.js';
@@ -9,27 +14,76 @@ import { buildWhereGeneric } from '../utils/where-builder.js';
 import { AmmunitionFilter } from './filters/ammunition.filter.js';
 import { ammunitionWhereFilterConfig } from './filters/ammunition-where-filter.config.js';
 import { PaginatedResponseDto } from '../decorators/paginated-response.decorator.js';
+import { UpdateAmmunitionDto } from './dto/update-ammunition.dto.js';
+import { Factory } from '../database/entity/factory.entity.js';
+import { Caliber } from '../database/entity/caliber.entity.js';
+import { DeleteResultDto } from '../utils/delete-result.dto.js';
 
 @Injectable()
 export class AmmunitionService {
   constructor(
     @InjectRepository(Ammunition)
     private readonly ammunitionRepository: Repository<Ammunition>,
+    @InjectRepository(Factory)
+    private readonly factoryRepository: Repository<Factory>,
+    @InjectRepository(Caliber)
+    private readonly caliberRepository: Repository<Caliber>,
   ) {}
 
   public async create(ammunition: CreateAmmunitionDto): Promise<AmmunitionDto> {
-    await this.verifyIfNotExist(ammunition.name, ammunition.factory.id);
+    const [factory, caliber] = await Promise.all([
+      this.factoryRepository.findOneBy({ id: ammunition.factory.id }),
+      this.caliberRepository.findOneBy({ id: ammunition.caliber.id }),
+    ]);
+    if (!factory || !caliber) {
+      throw new BadRequestException('Fabricant ou calibre introuvable');
+    }
     const entity: Ammunition = this.ammunitionRepository.create({
       name: ammunition.name,
-      description: ammunition.description,
-      caliber: ammunition.caliber,
-      factory: ammunition.factory,
+      description: ammunition.description ?? undefined,
+      caliber,
+      factory,
       initialSpeed: ammunition.initialSpeed,
       weight: ammunition.weight,
+      ballisticCoefficient: ammunition.ballisticCoefficient,
     });
-    return await this.ammunitionRepository.save(entity);
+    try {
+      return await this.ammunitionRepository.save(entity);
+    } catch (error) {
+      this.rethrowConstraint(error);
+    }
   }
 
+  public async update(
+    id: number,
+    ammunition: UpdateAmmunitionDto,
+  ): Promise<AmmunitionDto> {
+    if (Object.keys(ammunition).length === 0) {
+      throw new BadRequestException('Aucune modification fournie');
+    }
+    try {
+      const result = await this.ammunitionRepository.update({ id }, ammunition);
+      if (!result.affected) throw new NotFoundException('Munition introuvable');
+    } catch (error) {
+      this.rethrowConstraint(error);
+    }
+    const result = await this.ammunitionRepository.findOne({
+      where: { id },
+      relations: { factory: true, caliber: true },
+    });
+    if (!result) throw new NotFoundException('Munition introuvable');
+    return result;
+  }
+
+  public async delete(id: number): Promise<DeleteResultDto> {
+    try {
+      const result = await this.ammunitionRepository.delete({ id });
+      if (!result.affected) throw new NotFoundException('Munition introuvable');
+      return { id, deleted: true };
+    } catch (error) {
+      this.rethrowConstraint(error);
+    }
+  }
   public async findAll(
     filters: AmmunitionFilter,
   ): Promise<PaginatedResponseDto<AmmunitionDto>> {
@@ -56,21 +110,28 @@ export class AmmunitionService {
     );
   }
 
-  private async verifyIfNotExist(
-    name: string,
-    factoryId: number,
-  ): Promise<void> {
-    const ammunition = await this.ammunitionRepository.findOne({
-      where: {
-        name: name,
-        factory: {
-          id: factoryId,
-        },
-      },
-    });
-
-    if (ammunition) {
-      throw new BadRequestException(CodeError.AMMUNITION_IS_EXIST);
+  private rethrowConstraint(error: unknown): never {
+    if (error instanceof QueryFailedError) {
+      const driverError = error.driverError as {
+        code?: string;
+        constraint?: string;
+      };
+      if (
+        driverError.code === '23505' &&
+        driverError.constraint === 'UQ_ammunition_identity'
+      ) {
+        throw new ConflictException(CodeError.AMMUNITION_IS_EXIST);
+      }
+      if (
+        driverError.code === '23503' &&
+        [
+          'FK_95bd81e9668a6701e051a7be8e0',
+          'FK_c5d6b87f7b4cb3b5498027c320e',
+        ].includes(driverError.constraint ?? '')
+      ) {
+        throw new ConflictException(CodeError.AMMUNITION_IN_USE);
+      }
     }
+    throw error;
   }
 }
