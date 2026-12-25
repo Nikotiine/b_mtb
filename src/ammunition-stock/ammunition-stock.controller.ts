@@ -45,6 +45,7 @@ export class AmmunitionStockController {
   public async findAll(
     @CurrentUser() user: UserDto,
   ): Promise<AmmunitionStockDto[]> {
+    console.log(user);
     return await this.service.findAll(user.sub);
   }
 

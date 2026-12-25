@@ -1,7 +1,21 @@
-import { Body, Controller, Get, Post, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  UseGuards,
+  UsePipes,
+  ValidationPipe,
+} from '@nestjs/common';
 import {
   ApiBody,
+  ApiBearerAuth,
   ApiCreatedResponse,
+  ApiOkResponse,
   ApiOperation,
   ApiTags,
 } from '@nestjs/swagger';
@@ -17,6 +31,9 @@ import { QueryFilter } from '../decorators/query-filter.decorator.js';
 import { AmmunitionFilter } from './filters/ammunition.filter.js';
 import { ReqQueryFilter } from '../decorators/req-query-filter.decorator.js';
 import { JwtAuthGuard } from '../auth/guard/jwt-auth.guard.js';
+import { AdminGuard } from '../auth/guard/admin.guard.js';
+import { UpdateAmmunitionDto } from './dto/update-ammunition.dto.js';
+import { DeleteResultDto } from '../utils/delete-result.dto.js';
 
 @Controller('ammunition')
 @ApiTags('Ammunition')
@@ -24,7 +41,15 @@ export class AmmunitionController {
   constructor(private readonly ammunitionService: AmmunitionService) {}
 
   @Post('')
-  @UseGuards(JwtAuthGuard)
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UsePipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  )
+  @ApiBearerAuth('JWT-Auth')
   @ApiOperation({
     summary: SwaggerDescription.CREATE_SUMMARY,
     description: 'Creation d une nouvelle munition',
@@ -39,6 +64,36 @@ export class AmmunitionController {
     @Body() ammunition: CreateAmmunitionDto,
   ): Promise<AmmunitionDto> {
     return await this.ammunitionService.create(ammunition);
+  }
+
+  @Patch(':id')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @UsePipes(
+    new ValidationPipe({
+      transform: true,
+      whitelist: true,
+      forbidNonWhitelisted: true,
+    }),
+  )
+  @ApiBearerAuth('JWT-Auth')
+  @ApiOperation({ summary: 'Modifier une munition' })
+  @ApiOkResponse({ type: AmmunitionDto })
+  public async update(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() ammunition: UpdateAmmunitionDto,
+  ): Promise<AmmunitionDto> {
+    return await this.ammunitionService.update(id, ammunition);
+  }
+
+  @Delete(':id')
+  @UseGuards(JwtAuthGuard, AdminGuard)
+  @ApiBearerAuth('JWT-Auth')
+  @ApiOperation({ summary: 'Supprimer une munition non utilisee' })
+  @ApiOkResponse({ type: DeleteResultDto })
+  public async delete(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<DeleteResultDto> {
+    return await this.ammunitionService.delete(id);
   }
 
   @Get(SwaggerDescription.FIND_ALL)

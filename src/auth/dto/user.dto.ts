@@ -15,4 +15,8 @@ export class UserDto {
   family_name: string;
   @ApiProperty()
   email: string;
+
+  realm_access?: {
+    roles?: string[];
+  };
 }
