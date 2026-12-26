@@ -1,7 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { AmmunitionDto } from '../../ammunition/dto/ammunition.dto.js';
 import { UserSetupDto } from '../../user-setup/dto/user-setup.dto.js';
-import { IsInt, IsNumber, Max, Min } from 'class-validator';
+import { IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator';
 
 export class ShootingPracticeCreateDto {
   @ApiProperty()
@@ -44,7 +44,7 @@ export class ShootingPracticeCreateDto {
 
   @ApiProperty()
   @IsInt()
-  @Min(0)
+  @Min(1)
   @Max(2147483647)
   numberOfShots: number;
 
@@ -58,6 +58,28 @@ export class ShootingPracticeCreateDto {
   @Min(1)
   @Max(2147483647)
   userSetupId: number;
+
+  @ApiPropertyOptional({
+    description: 'Stock utilise pour la seance',
+    nullable: true,
+    type: Number,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  stockId?: number | null;
+
+  @ApiPropertyOptional({ description: 'Boites ouvertes pour la seance' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  stockBoxes?: number;
+
+  @ApiPropertyOptional({ description: 'Munitions utilisees hors boite' })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  stockLoose?: number;
 
   @ApiProperty()
   elevationCorrection: number;

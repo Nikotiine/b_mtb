@@ -103,7 +103,6 @@ export class AmmunitionController {
   })
   @ApiPaginatedResponse(AmmunitionDto)
   @QueryFilter(AmmunitionFilter)
-  @ApiPaginatedResponse(AmmunitionDto)
   public async findAll(
     @ReqQueryFilter() filters: AmmunitionFilter,
   ): Promise<PaginatedResponseDto<AmmunitionDto>> {

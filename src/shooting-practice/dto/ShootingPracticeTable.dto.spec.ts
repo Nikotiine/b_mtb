@@ -5,6 +5,8 @@ import { ShootingPracticeCreateDto } from './shootingPracticeCreate.dto.js';
 
 const valid = {
   id: 1,
+  version: 1,
+  userSetupId: 1,
   range: 'Stand',
   numberOfShots: 10,
   distance: 100,
@@ -39,6 +41,8 @@ describe('ShootingPracticeTableDto validation', () => {
     });
 
     it.each([
+      ['numberOfShots', 0],
+      ['stockId', -1],
       ['humidity', 1.5],
       ['temperature', 2.123],
       ['windSpeed', ''],
@@ -64,6 +68,7 @@ describe('ShootingPracticeTableDto validation', () => {
     ['pressure', 100000000],
     ['shootingAt', 'not a date'],
     ['id', undefined],
+    ['version', undefined],
   ])('rejects invalid %s', (field, value) => {
     const errors = validateSync(
       plainToInstance(ShootingPracticeTableDto, { ...valid, [field]: value }),

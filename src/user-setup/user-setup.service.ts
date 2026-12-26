@@ -94,6 +94,8 @@ export class UserSetupService {
         return {
           ammunition: `${s.ammunition.factory.name}-${s.ammunition.name}`,
           numberOfShots: s.numberOfShots,
+          version: s.version,
+          stockId: s.stockId,
           distance: s.distance,
           range: s.range,
           pressure: s.pressure,

@@ -25,6 +25,16 @@ import { AmmunitionStockDto } from './dto/ammunition-stock.dto.js';
 import { UserDto } from '../auth/dto/user.dto.js';
 import { AmmunitionStockCreateDto } from './dto/ammunition-stock-create.dto.js';
 import { DeleteResultDto } from '../utils/delete-result.dto.js';
+import { StockPracticeDto } from './dto/stock-practice.dto.js';
+import {
+  ApiPaginatedResponse,
+  PaginatedResponseDto,
+} from '../decorators/paginated-response.decorator.js';
+import { AmmunitionDto } from '../ammunition/dto/ammunition.dto.js';
+import { QueryFilter } from '../decorators/query-filter.decorator.js';
+import { AmmunitionFilter } from '../ammunition/filters/ammunition.filter.js';
+import { StockByPracticeFilter } from './filters/stock-by-practice.filter.js';
+import { ReqQueryFilter } from '../decorators/req-query-filter.decorator.js';
 
 @Controller('ammunition-stock')
 @ApiTags('ammunition-stock')
@@ -66,6 +76,17 @@ export class AmmunitionStockController {
     @CurrentUser() user: UserDto,
   ): Promise<AmmunitionStockDto> {
     return this.service.create(stock, user.sub);
+  }
+
+  @Get('practices')
+  @ApiOperation({ summary: 'Seances ayant utilise le stock' })
+  @ApiPaginatedResponse(StockPracticeDto)
+  @QueryFilter(StockByPracticeFilter)
+  public async practices(
+    @ReqQueryFilter() filters: StockByPracticeFilter,
+    @CurrentUser() user: UserDto,
+  ): Promise<PaginatedResponseDto<StockPracticeDto>> {
+    return this.service.findPractices(user.sub, filters);
   }
 
   @Put(SwaggerDescription.ID)

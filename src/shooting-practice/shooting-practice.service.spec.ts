@@ -170,12 +170,9 @@ describe('ShootingPracticeService.update', () => {
     await expect(service.update(42, practice, 'other')).rejects.toBeInstanceOf(
       NotFoundException,
     );
-    expect(update).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 42, userSubId: 'other' }),
-      expect.anything(),
-    );
-    expect(findOne).toHaveBeenCalledTimes(1);
-    expect(findOne).toHaveBeenCalledWith({
+    expect(update).not.toHaveBeenCalled();
+    expect(findOne).toHaveBeenCalledTimes(2);
+    expect(findOne).toHaveBeenNthCalledWith(1, {
       where: { id: 42, userSubId: 'other' },
       relations: { userSetup: true },
     });

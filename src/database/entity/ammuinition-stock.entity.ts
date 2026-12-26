@@ -1,8 +1,19 @@
-import { Column, Entity, ManyToOne, type Relation } from 'typeorm';
+import {
+  Column,
+  Entity,
+  Index,
+  ManyToOne,
+  VersionColumn,
+  type Relation,
+} from 'typeorm';
 import { CustomBase } from './custom-base.js';
 import { Ammunition } from './ammunition.entity.js';
 
 @Entity()
+@Index('UQ_stock_user_ammunition', ['userSubId', 'ammunition'], {
+  unique: true,
+  where: '"deletedAt" IS NULL',
+})
 export class AmmunitionStock extends CustomBase {
   @Column({
     comment: 'Quantite de boite',
@@ -21,9 +32,14 @@ export class AmmunitionStock extends CustomBase {
   })
   quantityOutOfBox: number;
 
-  @ManyToOne(() => Ammunition, (ammunition) => ammunition.stock)
+  @ManyToOne(() => Ammunition, (ammunition) => ammunition.stock, {
+    nullable: false,
+  })
   ammunition: Relation<Ammunition>;
 
   @Column()
   userSubId: string;
+
+  @VersionColumn()
+  version: number;
 }

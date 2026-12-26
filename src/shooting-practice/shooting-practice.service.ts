@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
   UnauthorizedException,
@@ -13,6 +14,11 @@ import { ShootingPractice } from '../database/entity/shooting-practice.entity.js
 import { UserSetup } from '../database/entity/user-setup.entity.js';
 import { ShootingPracticeTableDto } from './dto/ShootingPracticeTable.dto.js';
 import { DeleteResultDto } from '../utils/delete-result.dto.js';
+import { AmmunitionStock } from '../database/entity/ammuinition-stock.entity.js';
+import {
+  consumeStock,
+  restoreStock,
+} from '../ammunition-stock/stock-quantity.js';
 
 @Injectable()
 export class ShootingPracticeService {
@@ -25,9 +31,49 @@ export class ShootingPracticeService {
     sub: string,
   ): Promise<ShootingPracticeDto> {
     if (!sub) throw new UnauthorizedException();
-    this.validateShots(practiceCreateDto.numberOfShots);
+    this.validateShots(practiceCreateDto.numberOfShots, false);
     return this.repository.manager.transaction(async (manager) => {
       await this.lockSetup(manager, practiceCreateDto.userSetupId, sub);
+      let stock: AmmunitionStock | null = null;
+      if (practiceCreateDto.stockId != null) {
+        if (
+          !Number.isInteger(practiceCreateDto.ammunition?.id) ||
+          practiceCreateDto.ammunition.id < 1
+        )
+          throw new BadRequestException('Munition invalide');
+        stock = await this.lockStock(manager, practiceCreateDto.stockId, sub);
+        const matching = await manager.getRepository(AmmunitionStock).findOne({
+          where: {
+            id: stock.id,
+            userSubId: sub,
+            ammunition: { id: practiceCreateDto.ammunition?.id },
+          },
+        });
+        if (!matching)
+          throw new BadRequestException('Munition du stock incoherente');
+        const boxes = practiceCreateDto.stockBoxes;
+        const loose = practiceCreateDto.stockLoose;
+        if (
+          !Number.isInteger(boxes) ||
+          !Number.isInteger(loose) ||
+          boxes! < 0 ||
+          loose! < 0 ||
+          loose! > practiceCreateDto.numberOfShots ||
+          (boxes! > 0 && loose! === practiceCreateDto.numberOfShots) ||
+          boxes! * stock.boxPackaging + loose! <
+            practiceCreateDto.numberOfShots ||
+          boxes! * stock.boxPackaging + loose! >
+            stock.boxQuantity * stock.boxPackaging + stock.quantityOutOfBox
+        )
+          throw new BadRequestException('Quantites de seance incoherentes');
+        consumeStock(stock, practiceCreateDto.numberOfShots, boxes);
+        await manager.getRepository(AmmunitionStock).save(stock);
+      } else if (
+        practiceCreateDto.stockBoxes !== undefined ||
+        practiceCreateDto.stockLoose !== undefined
+      ) {
+        throw new BadRequestException('Stock absent');
+      }
       const repository = manager.getRepository(ShootingPractice);
       const entity = repository.create({
         userSubId: sub,
@@ -51,6 +97,8 @@ export class ShootingPracticeService {
         maxAmmoSpeed: practiceCreateDto.maxAmmoSpeed,
         minAmmoSpeed: practiceCreateDto.minAmmoSpeed,
         standardDeviation: practiceCreateDto.standardDeviation,
+        stockId: stock?.id ?? null,
+        stockConsumed: stock ? practiceCreateDto.numberOfShots : 0,
       });
       const created = await repository.save(entity);
       const saved = await repository.findOneOrFail({
@@ -118,10 +166,22 @@ export class ShootingPracticeService {
     if (id !== practiceTableDto.id) {
       throw new BadRequestException('Identifiants de séance incohérents');
     }
-    this.validateShots(practiceTableDto.numberOfShots);
     return this.repository.manager.transaction(async (manager) => {
       const repository = manager.getRepository(ShootingPractice);
-      await this.lockPracticeSetup(manager, id, userSub);
+      const current = await this.lockPracticeSetup(manager, id, userSub);
+      this.validateShots(
+        practiceTableDto.numberOfShots,
+        current.numberOfShots === 0 && practiceTableDto.numberOfShots === 0,
+      );
+      if (current.version !== practiceTableDto.version)
+        throw new ConflictException('Seance modifiee, rechargez la page');
+      const difference = practiceTableDto.numberOfShots - current.numberOfShots;
+      if (current.stockId && difference !== 0) {
+        const stock = await this.lockStock(manager, current.stockId, userSub);
+        if (difference > 0) consumeStock(stock, difference);
+        else restoreStock(stock, -difference);
+        await manager.getRepository(AmmunitionStock).save(stock);
+      }
       const result = await repository.update(
         { id, userSubId: userSub, deletedAt: IsNull() },
         {
@@ -141,6 +201,7 @@ export class ShootingPracticeService {
           minAmmoSpeed: practiceTableDto.minAmmoSpeed,
           spread: practiceTableDto.spread,
           windSpeed: practiceTableDto.windSpeed,
+          stockConsumed: current.stockId ? practiceTableDto.numberOfShots : 0,
         },
       );
       if (!result.affected) {
@@ -169,12 +230,25 @@ export class ShootingPracticeService {
     };
   }
 
-  public async delete(id: number, userSub: string): Promise<DeleteResultDto> {
+  public async delete(
+    id: number,
+    userSub: string,
+    restore?: boolean,
+  ): Promise<DeleteResultDto> {
     if (!userSub) {
       throw new UnauthorizedException();
     }
     return this.repository.manager.transaction(async (manager) => {
-      await this.lockPracticeSetup(manager, id, userSub);
+      const current = await this.lockPracticeSetup(manager, id, userSub);
+      if (current.stockId) {
+        if (restore === undefined)
+          throw new BadRequestException('Choix de restitution requis');
+        if (restore) {
+          const stock = await this.lockStock(manager, current.stockId, userSub);
+          restoreStock(stock, current.stockConsumed);
+          await manager.getRepository(AmmunitionStock).save(stock);
+        }
+      }
       const result = await manager
         .getRepository(ShootingPractice)
         .delete({ id, userSubId: userSub });
@@ -193,8 +267,12 @@ export class ShootingPracticeService {
     });
   }
 
-  private validateShots(value: number): void {
-    if (!Number.isInteger(value) || value < 0 || value > 2147483647) {
+  private validateShots(value: number, allowZero: boolean): void {
+    if (
+      !Number.isInteger(value) ||
+      value < (allowZero ? 0 : 1) ||
+      value > 2147483647
+    ) {
       throw new BadRequestException('Nombre de coups invalide');
     }
   }
@@ -215,12 +293,31 @@ export class ShootingPracticeService {
     manager: EntityManager,
     id: number,
     userSub: string,
-  ): Promise<void> {
+  ): Promise<ShootingPractice> {
     const practice = await manager.getRepository(ShootingPractice).findOne({
       where: { id, userSubId: userSub },
       relations: { userSetup: true },
     });
     if (!practice?.userSetup) throw new NotFoundException('Séance introuvable');
     await this.lockSetup(manager, practice.userSetup.id, userSub);
+    const locked = await manager.getRepository(ShootingPractice).findOne({
+      where: { id, userSubId: userSub },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!locked) throw new NotFoundException('Séance introuvable');
+    return locked;
+  }
+
+  private async lockStock(
+    manager: EntityManager,
+    id: number,
+    userSubId: string,
+  ): Promise<AmmunitionStock> {
+    const stock = await manager.getRepository(AmmunitionStock).findOne({
+      where: { id, userSubId },
+      lock: { mode: 'pessimistic_write' },
+    });
+    if (!stock) throw new NotFoundException('Stock introuvable');
+    return stock;
   }
 }
