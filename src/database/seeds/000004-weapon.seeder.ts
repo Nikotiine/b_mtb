@@ -46,7 +46,7 @@ export default class WeaponSeeder implements Seeder {
     });
     const weapons: WeaponCreateDto[] = [
       {
-        name: 'CZ 457',
+        name: '457 Varmint',
         factory: czFactory,
         caliber: caliber22,
         barrelLength: 20,

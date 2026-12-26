@@ -130,6 +130,7 @@ export class AmmunitionStockService {
     filters: StockByPracticeFilter,
   ): Promise<PaginatedResponseDto<StockPracticeDto>> {
     const { limit = 5, offset = 0 } = filters;
+    console.log(filters);
     if (!userSub) throw new UnauthorizedException();
     const stock = await this.ammunitionStockRepository.findOne({
       where: { id: filters.practiceId, userSubId: userSub },
@@ -141,6 +142,8 @@ export class AmmunitionStockService {
         where: { stockId: filters.practiceId, userSubId: userSub },
         relations: { userSetup: { weapon: { factory: true }, optic: true } },
         order: { shootingAt: 'DESC' },
+        take: limit,
+        skip: offset,
       });
 
     const data = entities.map((practice) => ({

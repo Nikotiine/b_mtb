@@ -83,9 +83,9 @@ export class UserSetupService {
       },
     });
     if (!result) throw new NotFoundException('Setup introuvable');
-    const histories = result.shootingHistories.filter(
-      (s) => s.userSubId === userSub,
-    );
+    const histories = result.shootingHistories
+      .filter((s) => s.userSubId === userSub)
+      .sort((a, b) => b.shootingAt.getTime() - a.shootingAt.getTime());
     const count = histories.reduce((sum, s) => sum + s.numberOfShots, 0);
 
     return {
