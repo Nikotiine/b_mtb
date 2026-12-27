@@ -1,7 +1,15 @@
-import { Column, Entity, ManyToOne, type Relation } from 'typeorm';
+import {
+  Column,
+  Entity,
+  JoinColumn,
+  ManyToOne,
+  VersionColumn,
+  type Relation,
+} from 'typeorm';
 import { UserSetup } from './user-setup.entity.js';
 import { Ammunition } from './ammunition.entity.js';
 import { CustomBase } from './custom-base.js';
+import { AmmunitionStock } from './ammuinition-stock.entity.js';
 
 const decimalTransformer = {
   to: (value: number) => value,
@@ -15,6 +23,19 @@ export class ShootingPractice extends CustomBase {
 
   @ManyToOne(() => Ammunition)
   ammunition: Relation<Ammunition>;
+
+  @ManyToOne(() => AmmunitionStock, { nullable: true, onDelete: 'RESTRICT' })
+  @JoinColumn({ name: 'stockId' })
+  stock: Relation<AmmunitionStock> | null;
+
+  @Column({ type: 'integer', nullable: true })
+  stockId: number | null;
+
+  @Column({ type: 'integer', default: 0 })
+  stockConsumed: number;
+
+  @VersionColumn()
+  version: number;
 
   @Column({
     comment: 'Date de la seance',

@@ -5,8 +5,10 @@ import {
   Get,
   Param,
   ParseIntPipe,
+  ParseBoolPipe,
   Post,
   Put,
+  Query,
   UseGuards,
   UsePipes,
   ValidationPipe,
@@ -17,6 +19,7 @@ import {
   ApiOkResponse,
   ApiOperation,
   ApiParam,
+  ApiQuery,
   ApiTags,
 } from '@nestjs/swagger';
 import { ShootingPracticeService } from './shooting-practice.service.js';
@@ -111,10 +114,12 @@ export class ShootingPracticeController {
   @ApiOkResponse({
     type: DeleteResultDto,
   })
+  @ApiQuery({ name: 'restore', type: Boolean, required: false })
   public async delete(
     @Param(SwaggerDescription.ID_PARAM) id: number,
     @CurrentUser() user: UserDto,
+    @Query('restore', new ParseBoolPipe({ optional: true })) restore?: boolean,
   ): Promise<DeleteResultDto> {
-    return await this.service.delete(id, user.sub);
+    return await this.service.delete(id, user.sub, restore);
   }
 }

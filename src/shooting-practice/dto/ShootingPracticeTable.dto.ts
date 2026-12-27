@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import {
   IsDateString,
   IsInt,
@@ -6,6 +6,7 @@ import {
   IsString,
   Max,
   Min,
+  IsOptional,
 } from 'class-validator';
 
 export class ShootingPracticeTableDto {
@@ -40,6 +41,16 @@ export class ShootingPracticeTableDto {
   @Min(1)
   @Max(2147483647)
   id: number;
+
+  @ApiProperty()
+  @IsInt()
+  @Min(1)
+  version: number;
+
+  @ApiPropertyOptional({ nullable: true, type: Number })
+  @IsOptional()
+  @IsInt()
+  stockId?: number | null;
 
   @ApiProperty()
   @IsNumber({ maxDecimalPlaces: 2 })

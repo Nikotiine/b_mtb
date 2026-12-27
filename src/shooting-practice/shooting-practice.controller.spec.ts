@@ -24,6 +24,8 @@ describe('ShootingPracticeController.delete', () => {
 
     await controller.delete(42, { sub: 'owner' } as UserDto);
 
-    expect(deletePractice).toHaveBeenCalledWith(42, 'owner');
+    expect(deletePractice).toHaveBeenCalledWith(42, 'owner', undefined);
+    await controller.delete(42, { sub: 'owner' } as UserDto, true);
+    expect(deletePractice).toHaveBeenLastCalledWith(42, 'owner', true);
   });
 });

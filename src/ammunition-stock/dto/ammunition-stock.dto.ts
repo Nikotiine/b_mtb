@@ -6,4 +6,6 @@ export class AmmunitionStockDto extends AmmunitionStockCreateDto {
   id: number;
   @ApiProperty({})
   userSubId: string;
+  @ApiProperty()
+  version: number;
 }

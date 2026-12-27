@@ -83,9 +83,9 @@ export class UserSetupService {
       },
     });
     if (!result) throw new NotFoundException('Setup introuvable');
-    const histories = result.shootingHistories.filter(
-      (s) => s.userSubId === userSub,
-    );
+    const histories = result.shootingHistories
+      .filter((s) => s.userSubId === userSub)
+      .sort((a, b) => b.shootingAt.getTime() - a.shootingAt.getTime());
     const count = histories.reduce((sum, s) => sum + s.numberOfShots, 0);
 
     return {
@@ -94,6 +94,8 @@ export class UserSetupService {
         return {
           ammunition: `${s.ammunition.factory.name}-${s.ammunition.name}`,
           numberOfShots: s.numberOfShots,
+          version: s.version,
+          stockId: s.stockId,
           distance: s.distance,
           range: s.range,
           pressure: s.pressure,
