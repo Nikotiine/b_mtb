@@ -15,6 +15,12 @@ import { Caliber } from '../database/entity/caliber.entity.js';
 import { CodeError } from '../enums/code-error.enum.js';
 import { DeleteResultDto } from '../utils/delete-result.dto.js';
 
+/**
+ * Service de gestion des armes disponibles.
+ *
+ * Permet de consulter, créer, modifier et supprimer des armes, et convertit
+ * certaines erreurs de contraintes de base de données en erreurs métier.
+ */
 @Injectable()
 export class WeaponService {
   constructor(
@@ -26,12 +32,26 @@ export class WeaponService {
     private readonly caliberRepository: Repository<Caliber>,
   ) {}
 
+  /**
+   * Retourne toutes les armes avec leur fabricant et leur calibre.
+   *
+   * @returns La liste des armes disponibles.
+   */
   public async findAll(): Promise<WeaponDto[]> {
     return await this.weaponRepository.find({
       relations: { caliber: true, factory: true },
     });
   }
 
+  /**
+   * Crée une arme après vérification de l’existence de son fabricant et de son
+   * calibre.
+   *
+   * @param dto Données de l’arme à créer.
+   * @returns L’arme créée.
+   * @throws BadRequestException Si le fabricant ou le calibre est introuvable.
+   * @throws ConflictException Si une arme identique existe déjà.
+   */
   public async create(dto: WeaponCreateDto): Promise<WeaponDto> {
     const [factory, caliber] = await Promise.all([
       this.factoryRepository.findOneBy({ id: dto.factory.id }),
@@ -54,6 +74,16 @@ export class WeaponService {
     }
   }
 
+  /**
+   * Met à jour la longueur du canon et/ou le nombre de rayures d’une arme.
+   *
+   * @param id Identifiant de l’arme à modifier.
+   * @param dto Valeurs à mettre à jour.
+   * @returns L’arme mise à jour avec son fabricant et son calibre.
+   * @throws BadRequestException Si aucune valeur à modifier n’est fournie.
+   * @throws NotFoundException Si l’arme est introuvable.
+   * @throws ConflictException Si la modification viole une contrainte métier.
+   */
   public async update(id: number, dto: WeaponUpdateDto): Promise<WeaponDto> {
     if (dto.barrelLength === undefined && dto.strips === undefined) {
       throw new BadRequestException('Aucune modification fournie');
@@ -72,6 +102,15 @@ export class WeaponService {
     return weapon;
   }
 
+  /**
+   * Supprime une arme.
+   *
+   * @param id Identifiant de l’arme à supprimer.
+   * @returns Le résultat de la suppression.
+   * @throws NotFoundException Si l’arme est introuvable.
+   * @throws ConflictException Si l’arme est utilisée et ne peut pas être
+   * supprimée.
+   */
   public async delete(id: number): Promise<DeleteResultDto> {
     try {
       const result = await this.weaponRepository.delete({ id });
@@ -82,6 +121,14 @@ export class WeaponService {
     }
   }
 
+  /**
+   * Convertit les erreurs de contraintes PostgreSQL connues en conflits métier.
+   *
+   * @param error Erreur remontée par TypeORM.
+   * @throws ConflictException Si l’arme existe déjà ou est utilisée.
+   * Relance l’erreur d’origine si elle ne correspond pas à une contrainte
+   * reconnue.
+   */
   private rethrowConstraint(error: unknown): never {
     if (error instanceof QueryFailedError) {
       const driverError = error.driverError as {

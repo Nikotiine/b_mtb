@@ -12,6 +12,12 @@ import { UserSetupDto } from './dto/user-setup.dto.js';
 import { UserSetupCreateDto } from './dto/user-setup-create.dto.js';
 import { ShotCountDto } from './dto/update-shot-count.dto.js';
 
+/**
+ * Service de gestion des configurations d’équipement de l’utilisateur.
+ *
+ * Fournit les opérations de consultation et de création des setups, ainsi que
+ * le calcul et la mise à jour du nombre total de tirs enregistrés.
+ */
 @Injectable()
 export class UserSetupService {
   constructor(
@@ -19,6 +25,16 @@ export class UserSetupService {
     private readonly userSetupRepository: Repository<UserSetup>,
   ) {}
 
+  /**
+   * Retourne les setups de l’utilisateur avec leur nombre de tirs.
+   *
+   * Les setups et leurs compteurs sont lus dans une transaction à cohérence
+   * stable.
+   *
+   * @param userSub Identifiant de l’utilisateur propriétaire des setups.
+   * @returns La liste de ses setups avec le nombre de tirs enregistrés et total.
+   * @throws UnauthorizedException Si l’utilisateur n’est pas identifié.
+   */
   public async findAll(userSub: string): Promise<UserSetupDto[]> {
     if (!userSub) throw new UnauthorizedException();
     return this.userSetupRepository.manager.transaction(
@@ -49,6 +65,14 @@ export class UserSetupService {
     );
   }
 
+  /**
+   * Crée un setup pour l’utilisateur.
+   *
+   * @param sub Identifiant de l’utilisateur propriétaire du setup.
+   * @param setup Données de la configuration à créer.
+   * @returns Le setup créé avec ses compteurs de tirs initialisés à zéro.
+   * @throws UnauthorizedException Si l’utilisateur n’est pas identifié.
+   */
   async create(sub: string, setup: UserSetupCreateDto): Promise<UserSetupDto> {
     if (!sub) throw new UnauthorizedException();
     const entity = this.userSetupRepository.create({
@@ -60,6 +84,18 @@ export class UserSetupService {
     return this.withShotCount(saved, 0);
   }
 
+  /**
+   * Recherche un setup appartenant à l’utilisateur avec son historique de tir.
+   *
+   * L’historique est limité aux séances non supprimées de l’utilisateur et trié
+   * de la plus récente à la plus ancienne.
+   *
+   * @param id Identifiant du setup.
+   * @param userSub Identifiant de l’utilisateur propriétaire du setup.
+   * @returns Le setup, ses compteurs et son historique de séances.
+   * @throws UnauthorizedException Si l’utilisateur n’est pas identifié.
+   * @throws NotFoundException Si le setup n’existe pas pour cet utilisateur.
+   */
   public async findById(id: number, userSub: string): Promise<UserSetupDto> {
     if (!userSub) throw new UnauthorizedException();
     const result = await this.userSetupRepository.findOne({
@@ -117,6 +153,19 @@ export class UserSetupService {
     };
   }
 
+  /**
+   * Met à jour le total de tirs du setup en calculant l’ajustement par rapport
+   * aux tirs déjà enregistrés dans les séances.
+   *
+   * @param id Identifiant du setup.
+   * @param userSub Identifiant de l’utilisateur propriétaire du setup.
+   * @param totalShots Nouveau total de tirs souhaité.
+   * @returns Le nombre de tirs enregistrés et le total demandé.
+   * @throws UnauthorizedException Si l’utilisateur n’est pas identifié.
+   * @throws BadRequestException Si le total est invalide ou ne dépasse pas le
+   * nombre de tirs déjà enregistrés.
+   * @throws NotFoundException Si le setup n’existe pas pour cet utilisateur.
+   */
   async updateShotCount(
     id: number,
     userSub: string,
@@ -152,6 +201,15 @@ export class UserSetupService {
     });
   }
 
+  /**
+   * Ajoute au setup les compteurs de tirs dérivés et masque son ajustement
+   * interne.
+   *
+   * @param setup Entité de setup.
+   * @param recordedShots Nombre de tirs cumulés dans les séances.
+   * @returns Le setup avec ses nombres de tirs enregistrés et total.
+   * @throws BadRequestException Si les compteurs calculés sont hors plage.
+   */
   private withShotCount(setup: UserSetup, recordedShots: number): UserSetupDto {
     const totalShots = recordedShots + (setup.shotsAdjustment ?? 0);
     if (
@@ -165,6 +223,16 @@ export class UserSetupService {
     return { ...data, recordedShots, totalShots };
   }
 
+  /**
+   * Calcule le nombre de tirs enregistrés par setup pour un utilisateur.
+   *
+   * Les séances supprimées ne sont pas comptabilisées.
+   *
+   * @param manager Gestionnaire de la transaction courante.
+   * @param ids Identifiants des setups à compter.
+   * @param userSub Identifiant de l’utilisateur propriétaire des séances.
+   * @returns Une map associant chaque identifiant de setup au nombre de tirs.
+   */
   private async recordedShots(
     manager: EntityManager,
     ids: number[],

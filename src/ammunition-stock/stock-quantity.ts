@@ -3,6 +3,18 @@ import type { AmmunitionStock } from '../database/entity/ammuinition-stock.entit
 
 const MAX = 2147483647;
 
+/**
+ * Déduit des tirs et des boîtes du stock.
+ *
+ * Ouvre automatiquement le nombre de boîtes nécessaire lorsque les munitions
+ * déjà sorties des boîtes ne suffisent pas aux tirs demandés.
+ *
+ * @param stock Stock à mettre à jour.
+ * @param shots Nombre de munitions consommées pour les tirs.
+ * @param boxes Nombre de boîtes à ouvrir explicitement, zéro par défaut.
+ * @throws BadRequestException Si les quantités sont invalides, le stock est
+ * insuffisant ou la quantité restante dépasse la plage autorisée.
+ */
 export function consumeStock(
   stock: AmmunitionStock,
   shots: number,
@@ -33,6 +45,14 @@ export function consumeStock(
   stock.quantityOutOfBox = remaining;
 }
 
+/**
+ * Restaure des munitions dans la quantité sortie des boîtes du stock.
+ *
+ * @param stock Stock à mettre à jour.
+ * @param shots Nombre de munitions à restaurer.
+ * @throws BadRequestException Si le nombre de munitions est invalide ou si la
+ * quantité restante dépasse la plage autorisée.
+ */
 export function restoreStock(stock: AmmunitionStock, shots: number): void {
   if (
     !Number.isInteger(shots) ||

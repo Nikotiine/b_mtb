@@ -18,6 +18,12 @@ import { StockPracticeDto } from './dto/stock-practice.dto.js';
 import { PaginatedResponseDto } from '../decorators/paginated-response.decorator.js';
 import { StockByPracticeFilter } from './filters/stock-by-practice.filter.js';
 
+/**
+ * Service de gestion du stock de munitions propre à chaque utilisateur.
+ *
+ * Permet de créer, modifier, consulter et supprimer des stocks ainsi que de
+ * consulter les séances associées et les munitions filtrées par calibre.
+ */
 @Injectable()
 export class AmmunitionStockService {
   constructor(
@@ -25,6 +31,17 @@ export class AmmunitionStockService {
     private readonly ammunitionStockRepository: Repository<AmmunitionStock>,
   ) {}
 
+  /**
+   * Ajoute une munition au stock de l’utilisateur.
+   *
+   * @param stock Données du stock à créer.
+   * @param userSub Identifiant de l’utilisateur propriétaire du stock.
+   * @returns Le stock créé.
+   * @throws UnauthorizedException Si l’utilisateur n’est pas identifié.
+   * @throws BadRequestException Si les quantités ou la munition sont invalides.
+   * @throws ConflictException Si cette munition est déjà présente dans le stock
+   * ou si une relation référencée est introuvable.
+   */
   public async create(
     stock: AmmunitionStockCreateDto,
     userSub: string,
@@ -45,6 +62,23 @@ export class AmmunitionStockService {
     }
   }
 
+  /**
+   * Met à jour un stock appartenant à l’utilisateur.
+   *
+   * Vérifie la version fournie pour éviter d’écraser une modification
+   * concurrente et empêche de remplacer la munition si le stock est lié à une
+   * séance de tir.
+   *
+   * @param id Identifiant du stock à modifier.
+   * @param stock Données mises à jour, incluant son identifiant et sa version.
+   * @param userSub Identifiant de l’utilisateur propriétaire du stock.
+   * @returns Le stock mis à jour.
+   * @throws UnauthorizedException Si l’utilisateur n’est pas identifié.
+   * @throws BadRequestException Si les données du stock sont invalides.
+   * @throws NotFoundException Si le stock n’existe pas pour cet utilisateur.
+   * @throws ConflictException Si la version est obsolète, si le stock est lié à
+   * une séance et que sa munition change, ou si une contrainte est violée.
+   */
   public async update(
     id: number,
     stock: AmmunitionStockDto,
@@ -92,6 +126,13 @@ export class AmmunitionStockService {
     }
   }
 
+  /**
+   * Retourne les stocks appartenant à l’utilisateur avec leurs munitions,
+   * fabricants et calibres.
+   *
+   * @param userSub Identifiant de l’utilisateur propriétaire des stocks.
+   * @returns La liste des stocks de l’utilisateur.
+   */
   public async findAll(userSub: string): Promise<AmmunitionStockDto[]> {
     const result = await this.ammunitionStockRepository.find({
       where: {
@@ -107,6 +148,17 @@ export class AmmunitionStockService {
     return result;
   }
 
+  /**
+   * Supprime un stock appartenant à l’utilisateur.
+   *
+   * @param id Identifiant du stock à supprimer.
+   * @param userSub Identifiant de l’utilisateur propriétaire du stock.
+   * @returns Le résultat de la suppression.
+   * @throws UnauthorizedException Si l’utilisateur n’est pas identifié.
+   * @throws NotFoundException Si le stock est introuvable pour cet utilisateur.
+   * @throws ConflictException Si le stock ne peut pas être supprimé en raison
+   * d’une relation ou d’une contrainte en base de données.
+   */
   public async delete(id: number, userSub: string): Promise<DeleteResultDto> {
     if (!userSub) {
       throw new UnauthorizedException();
@@ -125,6 +177,18 @@ export class AmmunitionStockService {
     }
   }
 
+  /**
+   * Recherche les séances liées à un stock de l’utilisateur.
+   *
+   * Les séances sont triées de la plus récente à la plus ancienne et renvoyées
+   * avec les informations de configuration de tir disponibles.
+   *
+   * @param userSub Identifiant de l’utilisateur propriétaire du stock.
+   * @param filters Identifiant du stock et paramètres de pagination.
+   * @returns Les séances correspondantes dans une réponse paginée.
+   * @throws UnauthorizedException Si l’utilisateur n’est pas identifié.
+   * @throws NotFoundException Si le stock n’existe pas pour cet utilisateur.
+   */
   public async findPractices(
     userSub: string,
     filters: StockByPracticeFilter,
@@ -167,6 +231,14 @@ export class AmmunitionStockService {
     );
   }
 
+  /**
+   * Vérifie que la munition et les quantités du stock sont valides.
+   *
+   * @param stock Données du stock à vérifier.
+   * @throws BadRequestException Si l’identifiant de munition n’est pas un
+   * entier positif, ou si une quantité n’est pas un entier positif ou nul dans
+   * la plage autorisée.
+   */
   private validateStock(stock: AmmunitionStockCreateDto): void {
     if (
       !Number.isInteger(stock.ammunition?.id) ||
@@ -178,6 +250,15 @@ export class AmmunitionStockService {
       throw new BadRequestException('Quantites de stock invalides');
   }
 
+  /**
+   * Convertit les erreurs de contraintes de base de données en conflits métier.
+   *
+   * @param error Erreur remontée lors d’une opération sur le stock.
+   * @throws ConflictException Si une munition est déjà dans le stock ou si une
+   * relation est inconnue ou empêche l’opération.
+   * Relance l’erreur d’origine si elle ne correspond pas à une contrainte
+   * reconnue.
+   */
   private rethrowConflict(error: unknown): never {
     const code =
       (error as { driverError?: { code?: string }; code?: string })?.driverError
@@ -191,6 +272,13 @@ export class AmmunitionStockService {
     throw error;
   }
 
+  /**
+   * Retourne les munitions du stock de l’utilisateur pour un calibre donné.
+   *
+   * @param userSub Identifiant de l’utilisateur propriétaire du stock.
+   * @param caliberId Identifiant du calibre recherché.
+   * @returns Les munitions trouvées, avec leur calibre et leur fabricant.
+   */
   public async findByCaliberId(
     userSub: string,
     caliberId: number,
