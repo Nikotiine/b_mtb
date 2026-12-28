@@ -1,12 +1,20 @@
 # Ma table ballistique — Backend
 
-**Version 0.1.0** · NestJS · TypeORM · PostgreSQL · Keycloak
+NestJS · TypeORM · PostgreSQL · Keycloak
 
 API de gestion des catalogues, des stocks de munitions, des configurations et des séances de tir. Chaque configuration possède son compteur de coups. Le [frontend](https://github.com/Nikotiine/f_mtb) fournit l'interface utilisateur.
 
 ---
 
 ## Français
+
+### Versionnement automatique
+
+Lorsqu'une pull request vers `main` est fusionnée depuis une branche `feat/`, la version mineure est incrémentée et le correctif remis à zéro (`0.1.2` → `0.2.0`). Depuis une branche `fix/`, seule la version du correctif est incrémentée (`0.1.2` → `0.1.3`). Les autres branches ne modifient pas la version. Le workflow met à jour `package.json` et `package-lock.json` dans un commit sur `main` ; relancer le workflow pour une même pull request ne crée pas de deuxième incrément.
+
+Dans les paramètres GitHub du dépôt, les workflows doivent être autorisés à écrire dans le contenu du dépôt et les règles de protection de `main` doivent autoriser ce commit. Sinon, le workflow échouera et devra être relancé après correction des permissions.
+
+Le workflow doit déjà être présent sur la branche par défaut avant la fermeture de la pull request ; sa propre pull request d'installation ne sera donc pas nécessairement versionnée automatiquement. Si plusieurs pull requests sont fusionnées presque simultanément, les incréments sont tous appliqués, mais leur ordre peut différer de l'ordre des fusions.
 
 ### Avant de commencer
 
