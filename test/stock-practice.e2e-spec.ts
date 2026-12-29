@@ -6,6 +6,7 @@ import { Caliber } from '../src/database/entity/caliber.entity.js';
 import { Factory } from '../src/database/entity/factory.entity.js';
 import { Optic } from '../src/database/entity/optic.entity.js';
 import { ShootingPractice } from '../src/database/entity/shooting-practice.entity.js';
+import { ShootingShot } from '../src/database/entity/shooting-shot.entity.js';
 import { UserSetup } from '../src/database/entity/user-setup.entity.js';
 import { Weapon } from '../src/database/entity/weapon.entity.js';
 import { Version1796768282158 } from '../src/database/migrations/1796768282158-Version.js';
@@ -16,6 +17,7 @@ import { Version1799000000000 } from '../src/database/migrations/1799000000000-V
 import { Version1800000000000 } from '../src/database/migrations/1800000000000-Version.js';
 import { SessionStock1801000000000 } from '../src/database/migrations/1801000000000-SessionStock.js';
 import { ZeroingDistance1802000000000 } from '../src/database/migrations/1802000000000-ZeroingDistance.js';
+import { ShootingShots1804000000000 } from '../src/database/migrations/1804000000000-ShootingShots.js';
 import { ShootingPracticeService } from '../src/shooting-practice/shooting-practice.service.js';
 import { AmmunitionStockService } from '../src/ammunition-stock/ammunition-stock.service.js';
 import { UserSetupService } from '../src/user-setup/user-setup.service.js';
@@ -44,6 +46,7 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
           Factory,
           Optic,
           ShootingPractice,
+          ShootingShot,
           UserSetup,
           Weapon,
         ],
@@ -56,6 +59,7 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
           Version1800000000000,
           SessionStock1801000000000,
           ZeroingDistance1802000000000,
+          ShootingShots1804000000000,
         ],
       });
       await db.initialize();
@@ -287,6 +291,7 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
     it('refuses migration when duplicate stock rows already exist', async () => {
       await db.undoLastMigration();
       await db.undoLastMigration();
+      await db.undoLastMigration();
       const [duplicate] = await db.query(
         `INSERT INTO ammunition_stock ("boxQuantity", "boxPackaging", "quantityOutOfBox", "userSubId", "ammunitionId")
        VALUES (1, 50, 0, 'owner', $1) RETURNING id`,
@@ -339,6 +344,34 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
       );
       await practiceService.delete(first.id, 'owner');
       await practiceService.delete(second.id, 'owner');
+    });
+
+    it('counts and reads chronograph shots only for the owner', async () => {
+      const created = await practiceService.create(session(2, false), 'owner');
+      const shot = (number: number, speed: number) => ({
+        shootingPracticeId: created.id,
+        number,
+        speed,
+        deviation: 0,
+        time: '',
+        cleanBore: '',
+        coldBore: '',
+        note: '',
+      });
+      await db.getRepository(ShootingShot).insert([shot(2, 317), shot(1, 303)]);
+      const detail = await setupService.findById(setupId, 'owner');
+      expect(detail.shootingHPractice).toContainEqual(
+        expect.objectContaining({ id: created.id, shotCount: 2 }),
+      );
+      expect(
+        (await practiceService.findShots(created.id, 'owner')).map(
+          (s) => s.number,
+        ),
+      ).toEqual([1, 2]);
+      await expect(
+        practiceService.findShots(created.id, 'other'),
+      ).rejects.toThrow();
+      await practiceService.delete(created.id, 'owner');
     });
   },
 );

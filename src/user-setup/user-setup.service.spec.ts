@@ -180,9 +180,15 @@ describe('UserSetupService shot counters', () => {
         },
       ],
     });
+    getRawMany.mockResolvedValue([{ id: 2, count: '3' }]);
     const result = await service.findById(1, 'owner');
     expect(result.zeroingDistance).toBe(100);
     expect(result.shootingHPractice?.[0]?.zeroingDistance).toBe(50);
+    expect(result.shootingHPractice?.[0]?.shotCount).toBe(3);
+    expect(builder.where).toHaveBeenCalledWith(
+      'shot.shootingPracticeId IN (:...ids)',
+      { ids: [2] },
+    );
   });
 
   describe('setup zeroing distance validation', () => {

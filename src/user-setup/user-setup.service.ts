@@ -8,6 +8,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { EntityManager, IsNull, Repository } from 'typeorm';
 import { UserSetup } from '../database/entity/user-setup.entity.js';
 import { ShootingPractice } from '../database/entity/shooting-practice.entity.js';
+import { ShootingShot } from '../database/entity/shooting-shot.entity.js';
 import { UserSetupDto } from './dto/user-setup.dto.js';
 import { UserSetupCreateDto } from './dto/user-setup-create.dto.js';
 import { ShotCountDto } from './dto/update-shot-count.dto.js';
@@ -124,6 +125,21 @@ export class UserSetupService {
       .filter((s) => s.userSubId === userSub)
       .sort((a, b) => b.shootingAt.getTime() - a.shootingAt.getTime());
     const count = histories.reduce((sum, s) => sum + s.numberOfShots, 0);
+    const shotCounts = histories.length
+      ? await this.userSetupRepository.manager
+          .getRepository(ShootingShot)
+          .createQueryBuilder('shot')
+          .select('shot.shootingPracticeId', 'id')
+          .addSelect('COUNT(*)', 'count')
+          .where('shot.shootingPracticeId IN (:...ids)', {
+            ids: histories.map((s) => s.id),
+          })
+          .groupBy('shot.shootingPracticeId')
+          .getRawMany<{ id: number; count: string }>()
+      : [];
+    const countsByPractice = new Map(
+      shotCounts.map((row) => [Number(row.id), Number(row.count)]),
+    );
 
     return {
       ...this.withShotCount(result, count),
@@ -131,6 +147,7 @@ export class UserSetupService {
         return {
           ammunition: `${s.ammunition.factory.name}-${s.ammunition.name}`,
           numberOfShots: s.numberOfShots,
+          shotCount: countsByPractice.get(s.id) ?? 0,
           version: s.version,
           stockId: s.stockId,
           distance: s.distance,
@@ -150,6 +167,7 @@ export class UserSetupService {
           maxAmmoSpeed: s.maxAmmoSpeed,
           minAmmoSpeed: s.minAmmoSpeed,
           standardDeviation: s.standardDeviation,
+          averageSpeed: s.averageSpeed,
         };
       }),
     };

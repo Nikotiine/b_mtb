@@ -19,6 +19,11 @@ import {
   consumeStock,
   restoreStock,
 } from '../ammunition-stock/stock-quantity.js';
+import { ShootingShot } from '../database/entity/shooting-shot.entity.js';
+import {
+  ShootingShotDto,
+  ShootingShotsImportDto,
+} from './dto/shootingShot.dto.js';
 
 /**
  * Service de gestion des séances de tir.
@@ -117,10 +122,13 @@ export class ShootingPracticeService {
         maxAmmoSpeed: practiceCreateDto.maxAmmoSpeed,
         minAmmoSpeed: practiceCreateDto.minAmmoSpeed,
         standardDeviation: practiceCreateDto.standardDeviation,
+        averageSpeed: practiceCreateDto.averageSpeed,
         stockId: stock?.id ?? null,
         stockConsumed: stock ? practiceCreateDto.numberOfShots : 0,
       });
       const created = await repository.save(entity);
+      if (practiceCreateDto.shots?.length)
+        await this.insertShots(manager, created.id, practiceCreateDto.shots);
       const saved = await repository.findOneOrFail({
         where: {
           id: created.id,
@@ -252,6 +260,7 @@ export class ShootingPracticeService {
           maxAmmoSpeed: practiceTableDto.maxAmmoSpeed,
           minAmmoSpeed: practiceTableDto.minAmmoSpeed,
           spread: practiceTableDto.spread,
+          averageSpeed: practiceTableDto.averageSpeed,
           windSpeed: practiceTableDto.windSpeed,
           stockConsumed: current.stockId ? practiceTableDto.numberOfShots : 0,
         },
@@ -260,15 +269,106 @@ export class ShootingPracticeService {
         throw new NotFoundException('Séance introuvable');
       }
 
-      const updated = await repository.findOne({
-        where: { id, userSubId: userSub },
-        relations: { ammunition: { factory: true } },
-      });
-      if (!updated) {
-        throw new NotFoundException('Séance introuvable');
-      }
-      return this.mapEntityToTableDto(updated);
+      return this.findTableDto(repository, id, userSub);
     });
+  }
+
+  async findShots(id: number, userSub: string): Promise<ShootingShotDto[]> {
+    if (!userSub) throw new UnauthorizedException();
+    const practice = await this.repository.findOne({
+      where: { id, userSubId: userSub },
+    });
+    if (!practice) throw new NotFoundException('Séance introuvable');
+    const shots = await this.repository.manager
+      .getRepository(ShootingShot)
+      .find({
+        where: { shootingPracticeId: id },
+        order: { number: 'ASC' },
+      });
+    return shots.map(
+      ({ number, speed, deviation, time, cleanBore, coldBore, note }) => ({
+        number,
+        speed,
+        deviation,
+        time,
+        cleanBore,
+        coldBore,
+        note,
+      }),
+    );
+  }
+
+  /**
+   * Remplace les tirs chronographiés d’une séance et ses statistiques de
+   * vitesse. La date, le nombre de tirs et le stock ne sont pas modifiés.
+   *
+   * @param id Identifiant de la séance.
+   * @param importDto Tirs et statistiques du fichier, avec la version.
+   * @param userSub Identifiant de l’utilisateur propriétaire de la séance.
+   * @returns La séance mise à jour.
+   * @throws UnauthorizedException Si l’utilisateur n’est pas identifié.
+   * @throws ConflictException Si la version de la séance est obsolète.
+   * @throws NotFoundException Si la séance est introuvable.
+   */
+  async replaceShots(
+    id: number,
+    importDto: ShootingShotsImportDto,
+    userSub: string,
+  ): Promise<ShootingPracticeTableDto> {
+    if (!userSub) throw new UnauthorizedException();
+    return this.repository.manager.transaction(async (manager) => {
+      const repository = manager.getRepository(ShootingPractice);
+      const current = await this.lockPracticeSetup(manager, id, userSub);
+      if (current.version !== importDto.version)
+        throw new ConflictException('Seance modifiee, rechargez la page');
+      await manager
+        .getRepository(ShootingShot)
+        .delete({ shootingPracticeId: id });
+      await this.insertShots(manager, id, importDto.shots);
+      await repository.update(
+        { id, userSubId: userSub },
+        {
+          averageSpeed: importDto.averageSpeed,
+          standardDeviation: importDto.standardDeviation,
+          spread: importDto.spread,
+          minAmmoSpeed: importDto.minAmmoSpeed,
+          maxAmmoSpeed: importDto.maxAmmoSpeed,
+        },
+      );
+      return this.findTableDto(repository, id, userSub);
+    });
+  }
+
+  private async insertShots(
+    manager: EntityManager,
+    shootingPracticeId: number,
+    shots: ShootingShotDto[],
+  ): Promise<void> {
+    await manager.getRepository(ShootingShot).insert(
+      shots.map((shot) => ({
+        shootingPracticeId,
+        number: shot.number,
+        speed: shot.speed,
+        deviation: shot.deviation,
+        time: shot.time,
+        cleanBore: shot.cleanBore,
+        coldBore: shot.coldBore,
+        note: shot.note,
+      })),
+    );
+  }
+
+  private async findTableDto(
+    repository: Repository<ShootingPractice>,
+    id: number,
+    userSub: string,
+  ): Promise<ShootingPracticeTableDto> {
+    const practice = await repository.findOne({
+      where: { id, userSubId: userSub },
+      relations: { ammunition: { factory: true } },
+    });
+    if (!practice) throw new NotFoundException('Séance introuvable');
+    return this.mapEntityToTableDto(practice);
   }
 
   /**
