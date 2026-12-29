@@ -10,6 +10,16 @@ export class ShootingPracticeCreateDto {
   @ApiProperty()
   distance: number;
 
+  @ApiProperty({
+    description: 'Distance de zerotage en metres',
+    minimum: 1,
+    maximum: 2147483647,
+  })
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  zeroingDistance: number;
+
   @ApiProperty()
   range: string;
 
@@ -82,9 +92,15 @@ export class ShootingPracticeCreateDto {
   stockLoose?: number;
 
   @ApiProperty()
+  @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   elevationCorrection: number;
 
   @ApiProperty()
+  @IsInt()
+  @Min(-2147483648)
+  @Max(2147483647)
   driftCorrection: number;
 
   @ApiProperty()

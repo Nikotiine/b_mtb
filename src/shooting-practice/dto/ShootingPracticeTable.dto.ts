@@ -26,6 +26,16 @@ export class ShootingPracticeTableDto {
   @Max(2147483647)
   distance: number;
 
+  @ApiProperty({
+    description: 'Distance de zerotage en metres',
+    readOnly: true,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(1)
+  @Max(2147483647)
+  zeroingDistance: number;
+
   @ApiProperty()
   @IsString()
   ammunition: string;

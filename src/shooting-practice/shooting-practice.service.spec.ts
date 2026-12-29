@@ -30,11 +30,11 @@ describe('ShootingPracticeService.create', () => {
       transaction: (callback: (value: unknown) => unknown) => callback(manager),
     },
   } as unknown as Repository<ShootingPractice>);
-  const practice = { userSetupId: 5, numberOfShots: 10 };
+  const practice = { userSetupId: 5, numberOfShots: 10, zeroingDistance: 50 };
 
   beforeEach(() => {
     vi.clearAllMocks();
-    lockSetup.mockResolvedValue({ id: 5 });
+    lockSetup.mockResolvedValue({ id: 5, zeroingDistance: 100 });
   });
 
   it('locks the owner setup before saving a session', async () => {
@@ -48,6 +48,7 @@ describe('ShootingPracticeService.create', () => {
         userSubId: 'owner',
         userSetup: { id: 5 },
         numberOfShots: 10,
+        zeroingDistance: 50,
       }),
     );
     expect(lockSetup.mock.invocationCallOrder[0]).toBeLessThan(
@@ -77,6 +78,8 @@ const practice = {
   range: 'Stand',
   numberOfShots: 10,
   distance: 100,
+  zeroingDistance: 50,
+  version: 1,
   ammunition: 'Fabrique-Exemple',
   pressure: 1013.25,
   temperature: 20.25,
@@ -146,6 +149,21 @@ describe('ShootingPracticeService.update', () => {
       where: { id: 42, userSubId: 'owner' },
       relations: { ammunition: { factory: true } },
     });
+  });
+
+  it('does not change the stored zeroing distance during a session update', async () => {
+    update.mockResolvedValue({ affected: 1 });
+    findOne.mockResolvedValue({
+      ...practice,
+      ammunition: { name: 'Exemple', factory: { name: 'Fabrique' } },
+    });
+    const result = await service.update(
+      42,
+      { ...practice, zeroingDistance: 200 },
+      'owner',
+    );
+    expect(update.mock.calls[0][1]).not.toHaveProperty('zeroingDistance');
+    expect(result.zeroingDistance).toBe(50);
   });
 
   it('rejects a missing subject and inconsistent identifiers before writing', async () => {

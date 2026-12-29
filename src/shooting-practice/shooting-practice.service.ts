@@ -98,6 +98,7 @@ export class ShootingPracticeService {
         userSubId: sub,
         ammunition: practiceCreateDto.ammunition,
         distance: practiceCreateDto.distance,
+        zeroingDistance: practiceCreateDto.zeroingDistance,
         humidity: practiceCreateDto.humidity,
         notes: practiceCreateDto.notes,
         numberOfShots: practiceCreateDto.numberOfShots,

@@ -6,11 +6,17 @@ import {
 import type { Repository } from 'typeorm';
 import { UserSetup } from '../database/entity/user-setup.entity.js';
 import { UserSetupService } from './user-setup.service.js';
+import { UserSetupCreateDto } from './dto/user-setup-create.dto.js';
+import { UpdateZeroingDistanceDto } from './dto/update-zeroing-distance.dto.js';
+import { plainToInstance } from 'class-transformer';
+import { validateSync } from 'class-validator';
 
 describe('UserSetupService shot counters', () => {
   const find = vi.fn();
   const findOne = vi.fn();
   const update = vi.fn();
+  const create = vi.fn((value) => value);
+  const save = vi.fn((value) => Promise.resolve(value));
   const getRawMany = vi.fn();
   const builder = {
     select: vi.fn().mockReturnThis(),
@@ -20,7 +26,7 @@ describe('UserSetupService shot counters', () => {
     groupBy: vi.fn().mockReturnThis(),
     getRawMany,
   };
-  const setups = { find, findOne, update };
+  const setups = { find, findOne, update, create, save };
   const sessions = { createQueryBuilder: vi.fn().mockReturnValue(builder) };
   const manager = {
     getRepository: (entity: unknown) =>
@@ -116,6 +122,103 @@ describe('UserSetupService shot counters', () => {
     await expect(service.updateShotCount(1, 'other', 1)).rejects.toBeInstanceOf(
       NotFoundException,
     );
+    expect(update).not.toHaveBeenCalled();
+  });
+
+  it('updates the distance only for the owner', async () => {
+    await expect(
+      service.updateZeroingDistance(1, 'owner', 100),
+    ).resolves.toEqual({
+      zeroingDistance: 100,
+    });
+
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: 1,
+        userSubId: 'owner',
+        deletedAt: expect.anything(),
+      }),
+      { zeroingDistance: 100 },
+    );
+    update.mockResolvedValueOnce({ affected: 0 });
+    await expect(
+      service.updateZeroingDistance(1, 'other', 100),
+    ).rejects.toBeInstanceOf(NotFoundException);
+  });
+
+  it('uses 50 by default and preserves a supplied setup distance', async () => {
+    const setup = { weapon: { id: 1 } };
+    await expect(
+      service.create('owner', setup as UserSetupCreateDto),
+    ).resolves.toMatchObject({
+      zeroingDistance: 50,
+    });
+    await expect(
+      service.create('owner', {
+        ...setup,
+        zeroingDistance: 100,
+      } as UserSetupCreateDto),
+    ).resolves.toMatchObject({
+      zeroingDistance: 100,
+    });
+  });
+
+  it('returns each saved session distance independently of the current setup', async () => {
+    findOne.mockResolvedValue({
+      id: 1,
+      userSubId: 'owner',
+      shotsAdjustment: 0,
+      zeroingDistance: 100,
+      shootingHistories: [
+        {
+          id: 2,
+          userSubId: 'owner',
+          shootingAt: new Date('2026-01-01'),
+          ammunition: { name: 'A', factory: { name: 'F' } },
+          numberOfShots: 10,
+          zeroingDistance: 50,
+        },
+      ],
+    });
+    const result = await service.findById(1, 'owner');
+    expect(result.zeroingDistance).toBe(100);
+    expect(result.shootingHPractice?.[0]?.zeroingDistance).toBe(50);
+  });
+
+  describe('setup zeroing distance validation', () => {
+    it.each([0, -1, 1.5, 2147483648])(
+      'rejects invalid distance %s',
+      (zeroingDistance) => {
+        for (const dto of [UserSetupCreateDto, UpdateZeroingDistanceDto]) {
+          expect(
+            validateSync(plainToInstance(dto, { zeroingDistance })),
+          ).not.toEqual([]);
+        }
+      },
+    );
+
+    it('accepts a positive setup distance and the default when omitted', () => {
+      expect(validateSync(plainToInstance(UserSetupCreateDto, {}))).toEqual([]);
+      expect(
+        validateSync(
+          plainToInstance(UserSetupCreateDto, { zeroingDistance: 100 }),
+        ),
+      ).toEqual([]);
+      expect(
+        validateSync(plainToInstance(UpdateZeroingDistanceDto, {})),
+      ).not.toEqual([]);
+    });
+  });
+
+  it('rejects invalid distances and unauthenticated updates', async () => {
+    for (const value of [0, -1, 1.5, 2147483648]) {
+      await expect(
+        service.updateZeroingDistance(1, 'owner', value),
+      ).rejects.toBeInstanceOf(BadRequestException);
+    }
+    await expect(
+      service.updateZeroingDistance(1, '', 50),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(update).not.toHaveBeenCalled();
   });
 });
