@@ -15,8 +15,10 @@ import { Version1798117137095 } from '../src/database/migrations/1798117137095-V
 import { Version1799000000000 } from '../src/database/migrations/1799000000000-Version.js';
 import { Version1800000000000 } from '../src/database/migrations/1800000000000-Version.js';
 import { SessionStock1801000000000 } from '../src/database/migrations/1801000000000-SessionStock.js';
+import { ZeroingDistance1802000000000 } from '../src/database/migrations/1802000000000-ZeroingDistance.js';
 import { ShootingPracticeService } from '../src/shooting-practice/shooting-practice.service.js';
 import { AmmunitionStockService } from '../src/ammunition-stock/ammunition-stock.service.js';
+import { UserSetupService } from '../src/user-setup/user-setup.service.js';
 import type { ShootingPracticeCreateDto } from '../src/shooting-practice/dto/shootingPracticeCreate.dto.js';
 import type { ShootingPracticeTableDto } from '../src/shooting-practice/dto/ShootingPracticeTable.dto.js';
 
@@ -26,6 +28,7 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
     let db: DataSource;
     let practiceService: ShootingPracticeService;
     let stockService: AmmunitionStockService;
+    let setupService: UserSetupService;
     let stockId: number;
     let setupId: number;
     let ammunitionId: number;
@@ -52,6 +55,7 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
           Version1799000000000,
           Version1800000000000,
           SessionStock1801000000000,
+          ZeroingDistance1802000000000,
         ],
       });
       await db.initialize();
@@ -85,6 +89,7 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
       stockService = new AmmunitionStockService(
         db.getRepository(AmmunitionStock),
       );
+      setupService = new UserSetupService(db.getRepository(UserSetup));
     });
 
     afterAll(async () => {
@@ -95,6 +100,7 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
       return {
         shootingAt: new Date('2026-01-01T10:00:00Z'),
         distance: 100,
+        zeroingDistance: 50,
         range: 'Stand',
         temperature: 20,
         humidity: 60,
@@ -129,7 +135,7 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
         ),
       ).rejects.toBeInstanceOf(ConflictException);
       await expect(
-        stockService.findPractices(stockId, 'other'),
+        stockService.findPractices('other', { practiceId: stockId }),
       ).rejects.toThrow();
       const created = await practiceService.create(session(10), 'owner');
       let stock = await db
@@ -143,7 +149,10 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
       await expect(
         stockService.update(stockId, { ...original, boxQuantity: 5 }, 'owner'),
       ).rejects.toBeInstanceOf(ConflictException);
-      expect(await stockService.findPractices(stockId, 'owner')).toEqual([
+      expect(
+        (await stockService.findPractices('owner', { practiceId: stockId }))
+          .data,
+      ).toEqual([
         expect.objectContaining({
           id: created.id,
           numberOfShots: 10,
@@ -187,7 +196,10 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
         .getRepository(AmmunitionStock)
         .findOneByOrFail({ id: stockId });
       expect(stock).toMatchObject({ boxQuantity: 1, quantityOutOfBox: 50 });
-      expect(await stockService.findPractices(stockId, 'owner')).toEqual([]);
+      expect(
+        (await stockService.findPractices('owner', { practiceId: stockId }))
+          .data,
+      ).toEqual([]);
     });
 
     it('does not debit outside-stock sessions and rejects concurrent overdraw', async () => {
@@ -215,8 +227,14 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
       expect(
         stock.boxQuantity * stock.boxPackaging + stock.quantityOutOfBox,
       ).toBe(40);
-      await expect(db.undoLastMigration()).rejects.toThrow('Retour impossible');
-      const [linked] = await stockService.findPractices(stockId, 'owner');
+      const runner = db.createQueryRunner();
+      await expect(
+        new SessionStock1801000000000().down(runner),
+      ).rejects.toThrow('Retour impossible');
+      await runner.release();
+      const [linked] = (
+        await stockService.findPractices('owner', { practiceId: stockId })
+      ).data;
       await practiceService.delete(linked!.id, 'owner', false);
       const afterDelete = await db
         .getRepository(AmmunitionStock)
@@ -268,6 +286,7 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
 
     it('refuses migration when duplicate stock rows already exist', async () => {
       await db.undoLastMigration();
+      await db.undoLastMigration();
       const [duplicate] = await db.query(
         `INSERT INTO ammunition_stock ("boxQuantity", "boxPackaging", "quantityOutOfBox", "userSubId", "ammunitionId")
        VALUES (1, 50, 0, 'owner', $1) RETURNING id`,
@@ -280,6 +299,46 @@ describe.skipIf(!process.env.STOCK_TEST_DATABASE_URL)(
         duplicate.id,
       ]);
       await db.runMigrations();
+    });
+
+    it('preserves session distances when the setup changes and during edits', async () => {
+      await setupService.updateZeroingDistance(setupId, 'owner', 100);
+      const first = await practiceService.create(
+        Object.assign(session(1, false), { zeroingDistance: 50 }),
+        'owner',
+      );
+      await setupService.updateZeroingDistance(setupId, 'owner', 200);
+      const second = await practiceService.create(
+        Object.assign(session(1, false), { zeroingDistance: 200 }),
+        'owner',
+      );
+      const detail = await setupService.findById(setupId, 'owner');
+      expect(detail.zeroingDistance).toBe(200);
+      expect(detail.shootingHPractice).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: first.id, zeroingDistance: 50 }),
+          expect.objectContaining({ id: second.id, zeroingDistance: 200 }),
+        ]),
+      );
+      await practiceService.update(
+        first.id,
+        Object.assign(session(1, false), {
+          id: first.id,
+          version: 1,
+          ammunition: 'Factory-Ammo',
+          zeroingDistance: 999,
+        }) as unknown as ShootingPracticeTableDto,
+        'owner',
+      );
+      expect(
+        (await setupService.findById(setupId, 'owner')).shootingHPractice,
+      ).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ id: first.id, zeroingDistance: 50 }),
+        ]),
+      );
+      await practiceService.delete(first.id, 'owner');
+      await practiceService.delete(second.id, 'owner');
     });
   },
 );

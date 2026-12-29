@@ -10,6 +10,7 @@ const valid = {
   range: 'Stand',
   numberOfShots: 10,
   distance: 100,
+  zeroingDistance: 50,
   ammunition: 'Exemple',
   pressure: 1013.25,
   temperature: -2.35,
@@ -42,6 +43,12 @@ describe('ShootingPracticeTableDto validation', () => {
 
     it.each([
       ['numberOfShots', 0],
+      ['zeroingDistance', 0],
+      ['zeroingDistance', 1.5],
+      ['zeroingDistance', undefined],
+      ['zeroingDistance', 2147483648],
+      ['elevationCorrection', 1.5],
+      ['driftCorrection', -2147483649],
       ['stockId', -1],
       ['humidity', 1.5],
       ['temperature', 2.123],
@@ -55,6 +62,18 @@ describe('ShootingPracticeTableDto validation', () => {
         }),
       );
       expect(errors.some((error) => error.property === field)).toBe(true);
+    });
+
+    it('accepts signed integer corrections', () => {
+      expect(
+        validateSync(
+          plainToInstance(ShootingPracticeCreateDto, {
+            ...valid,
+            elevationCorrection: -2,
+            driftCorrection: -3,
+          }),
+        ),
+      ).toEqual([]);
     });
   });
 

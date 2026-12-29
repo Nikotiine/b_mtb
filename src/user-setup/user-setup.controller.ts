@@ -29,6 +29,7 @@ import {
   ShotCountDto,
   UpdateShotCountDto,
 } from './dto/update-shot-count.dto.js';
+import { UpdateZeroingDistanceDto } from './dto/update-zeroing-distance.dto.js';
 
 @Controller('user-setup')
 @ApiTags('user-setup')
@@ -51,6 +52,7 @@ export class UserSetupController {
 
   @Post('')
   @UseGuards(JwtAuthGuard)
+  @UsePipes(new ValidationPipe({ transform: true }))
   @ApiOperation({
     summary: SwaggerDescription.CREATE_SUMMARY,
     description: 'Creation d une nouvelle configuration utilisateur',
@@ -80,6 +82,24 @@ export class UserSetupController {
     @CurrentUser() user: UserDto,
   ): Promise<ShotCountDto> {
     return this.service.updateShotCount(id, user.sub, input.totalShots);
+  }
+
+  @Patch(':id/zeroing-distance')
+  @UseGuards(JwtAuthGuard)
+  @UsePipes(new ValidationPipe({ transform: true }))
+  @ApiOperation({ summary: 'Modifier la distance de zerotage du setup' })
+  @ApiOkResponse({ type: UpdateZeroingDistanceDto })
+  @ApiBody({ type: UpdateZeroingDistanceDto })
+  public async updateZeroingDistance(
+    @Param('id', ParseIntPipe) id: number,
+    @Body() input: UpdateZeroingDistanceDto,
+    @CurrentUser() user: UserDto,
+  ): Promise<UpdateZeroingDistanceDto> {
+    return this.service.updateZeroingDistance(
+      id,
+      user.sub,
+      input.zeroingDistance,
+    );
   }
 
   @Get(SwaggerDescription.FIND_BY_ID)

@@ -5,7 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { EntityManager, Repository } from 'typeorm';
+import { EntityManager, IsNull, Repository } from 'typeorm';
 import { UserSetup } from '../database/entity/user-setup.entity.js';
 import { ShootingPractice } from '../database/entity/shooting-practice.entity.js';
 import { UserSetupDto } from './dto/user-setup.dto.js';
@@ -79,6 +79,7 @@ export class UserSetupService {
       userSubId: sub,
       weapon: setup.weapon,
       optic: setup.optic,
+      zeroingDistance: setup.zeroingDistance ?? 50,
     });
     const saved = await this.userSetupRepository.save(entity);
     return this.withShotCount(saved, 0);
@@ -133,6 +134,7 @@ export class UserSetupService {
           version: s.version,
           stockId: s.stockId,
           distance: s.distance,
+          zeroingDistance: s.zeroingDistance,
           range: s.range,
           pressure: s.pressure,
           id: s.id,
@@ -151,6 +153,27 @@ export class UserSetupService {
         };
       }),
     };
+  }
+
+  async updateZeroingDistance(
+    id: number,
+    userSub: string,
+    zeroingDistance: number,
+  ): Promise<{ zeroingDistance: number }> {
+    if (!userSub) throw new UnauthorizedException();
+    if (
+      !Number.isInteger(zeroingDistance) ||
+      zeroingDistance < 1 ||
+      zeroingDistance > 2147483647
+    ) {
+      throw new BadRequestException('Distance de zerotage invalide');
+    }
+    const result = await this.userSetupRepository.update(
+      { id, userSubId: userSub, deletedAt: IsNull() },
+      { zeroingDistance },
+    );
+    if (!result.affected) throw new NotFoundException('Setup introuvable');
+    return { zeroingDistance };
   }
 
   /**

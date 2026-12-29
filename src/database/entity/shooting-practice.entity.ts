@@ -1,4 +1,5 @@
 import {
+  Check,
   Column,
   Entity,
   JoinColumn,
@@ -17,6 +18,7 @@ const decimalTransformer = {
 };
 
 @Entity()
+@Check('CHK_practice_zeroing_distance', '"zeroingDistance" > 0')
 export class ShootingPractice extends CustomBase {
   @ManyToOne(() => UserSetup, (userSetup) => userSetup.shootingHistories)
   userSetup: Relation<UserSetup>;
@@ -46,6 +48,9 @@ export class ShootingPractice extends CustomBase {
     comment: 'Distance de la cible',
   })
   distance: number;
+
+  @Column({ type: 'integer' })
+  zeroingDistance: number;
 
   @Column({
     comment: 'Nom du stand',

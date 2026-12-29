@@ -3,6 +3,19 @@ import { UserSetupController } from './user-setup.controller.js';
 import type { UserSetupService } from './user-setup.service.js';
 
 describe('UserSetupController', () => {
+  it('passes the authenticated subject and distance to the service', async () => {
+    const updateZeroingDistance = vi
+      .fn()
+      .mockResolvedValue({ zeroingDistance: 100 });
+    const controller = new UserSetupController({
+      updateZeroingDistance,
+    } as unknown as UserSetupService);
+    await controller.updateZeroingDistance(1, { zeroingDistance: 100 }, {
+      sub: 'owner',
+    } as UserDto);
+    expect(updateZeroingDistance).toHaveBeenCalledWith(1, 'owner', 100);
+  });
+
   it('passes the authenticated subject and total to the counter service', async () => {
     const updateShotCount = vi
       .fn()

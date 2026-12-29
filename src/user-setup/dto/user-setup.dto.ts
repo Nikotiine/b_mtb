@@ -4,6 +4,9 @@ import { ShootingPracticeDto } from '../../shooting-practice/dto/shootingPractic
 import { ShootingPracticeTableDto } from '../../shooting-practice/dto/ShootingPracticeTable.dto.js';
 
 export class UserSetupDto extends UserSetupCreateDto {
+  @ApiProperty({ description: 'Distance de zerotage en metres', minimum: 1 })
+  declare zeroingDistance: number;
+
   @ApiProperty()
   id: number;
   @ApiProperty()
