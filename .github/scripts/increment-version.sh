@@ -28,8 +28,22 @@ for attempt in {1..5}; do
   git add package.json package-lock.json
   git commit -m "chore: increment version for PR #${PR_NUMBER}" -m "Version-PR: ${PR_NUMBER}"
 
-  if git push origin HEAD:refs/heads/main; then
-    exit 0
+  if [[ "$increment" == "minor" ]]; then
+    version=$(node -p "require('./package.json').version")
+    tag="v${version}"
+
+    if [[ -n "$(git ls-remote --tags origin "refs/tags/${tag}")" ]]; then
+      echo "Tag ${tag} already exists on origin" >&2
+      exit 1
+    fi
+
+    if git push --atomic origin HEAD:refs/heads/main "HEAD:refs/tags/${tag}"; then
+      exit 0
+    fi
+  else
+    if git push origin HEAD:refs/heads/main; then
+      exit 0
+    fi
   fi
   echo "Push failed (attempt ${attempt}/5); fetching main and retrying" >&2
 done
