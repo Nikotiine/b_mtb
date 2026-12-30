@@ -174,7 +174,7 @@ describe('UserSetupService shot counters', () => {
           id: 2,
           userSubId: 'owner',
           shootingAt: new Date('2026-01-01'),
-          ammunition: { name: 'A', factory: { name: 'F' } },
+          ammunition: { name: 'A', factory: { name: 'F' }, weight: 168 },
           numberOfShots: 10,
           zeroingDistance: 50,
         },
@@ -182,6 +182,11 @@ describe('UserSetupService shot counters', () => {
     });
     getRawMany.mockResolvedValue([{ id: 2, count: '3' }]);
     const result = await service.findById(1, 'owner');
+    expect(result.shootingHPractice?.[0]).toMatchObject({
+      ammunitionFactory: 'F',
+      ammunitionName: 'A',
+      ammunitionWeight: 168,
+    });
     expect(result.zeroingDistance).toBe(100);
     expect(result.shootingHPractice?.[0]?.zeroingDistance).toBe(50);
     expect(result.shootingHPractice?.[0]?.shotCount).toBe(3);
