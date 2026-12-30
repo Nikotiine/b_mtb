@@ -1,9 +1,11 @@
 import {
   BadRequestException,
+  ConflictException,
   NotFoundException,
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Repository } from 'typeorm';
+import { ShootingShot } from '../database/entity/shooting-shot.entity.js';
 import { ShootingPractice } from '../database/entity/shooting-practice.entity.js';
 import { UserSetup } from '../database/entity/user-setup.entity.js';
 import type { ShootingPracticeCreateDto } from './dto/shootingPracticeCreate.dto.js';
@@ -94,7 +96,137 @@ const practice = {
   spread: 5,
   minAmmoSpeed: 500,
   maxAmmoSpeed: 600,
+  averageSpeed: 550.5,
 } satisfies ShootingPracticeTableDto;
+
+describe('ShootingPracticeService.findShots', () => {
+  const findOne = vi.fn();
+  const find = vi.fn();
+  const service = new ShootingPracticeService({
+    findOne,
+    manager: { getRepository: () => ({ find }) },
+  } as unknown as Repository<ShootingPractice>);
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    findOne.mockResolvedValue({ id: 42 });
+    find.mockResolvedValue([
+      {
+        number: 1,
+        speed: 310,
+        deviation: 0,
+        time: '',
+        cleanBore: '',
+        coldBore: '',
+        note: '',
+        id: 7,
+      },
+    ]);
+  });
+
+  it('returns only the owner shots ordered by number', async () => {
+    await expect(service.findShots(42, 'owner')).resolves.toEqual([
+      {
+        number: 1,
+        speed: 310,
+        deviation: 0,
+        time: '',
+        cleanBore: '',
+        coldBore: '',
+        note: '',
+      },
+    ]);
+    expect(findOne).toHaveBeenCalledWith({
+      where: { id: 42, userSubId: 'owner' },
+    });
+    expect(find).toHaveBeenCalledWith({
+      where: { shootingPracticeId: 42 },
+      order: { number: 'ASC' },
+    });
+  });
+
+  it('rejects unauthenticated and foreign sessions before reading shots', async () => {
+    await expect(service.findShots(42, '')).rejects.toBeInstanceOf(
+      UnauthorizedException,
+    );
+    findOne.mockResolvedValue(null);
+    await expect(service.findShots(42, 'other')).rejects.toBeInstanceOf(
+      NotFoundException,
+    );
+    expect(find).not.toHaveBeenCalled();
+  });
+});
+
+describe('ShootingPracticeService.replaceShots', () => {
+  const update = vi.fn();
+  const findOne = vi.fn();
+  const remove = vi.fn();
+  const insert = vi.fn();
+  const manager = {
+    getRepository: (entity: unknown) => {
+      if (entity === UserSetup)
+        return { findOne: vi.fn().mockResolvedValue({ id: 5 }) };
+      if (entity === ShootingShot) return { delete: remove, insert };
+      return { findOne, update };
+    },
+  };
+  const service = new ShootingPracticeService({
+    manager: {
+      transaction: (callback: (manager: unknown) => unknown) =>
+        callback(manager),
+    },
+  } as unknown as Repository<ShootingPractice>);
+  const dto = {
+    version: 1,
+    averageSpeed: 330.5,
+    standardDeviation: 3.4,
+    spread: 17.5,
+    minAmmoSpeed: 323.5,
+    maxAmmoSpeed: 341,
+    shots: [
+      {
+        number: 1,
+        speed: 341,
+        deviation: 10.5,
+        time: '15:41:03',
+        cleanBore: '',
+        coldBore: '',
+        note: '',
+      },
+    ],
+  };
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    findOne.mockResolvedValue({ ...practice, userSetup: { id: 5 } });
+  });
+
+  it('replaces the shots and the speed statistics only', async () => {
+    await service.replaceShots(42, dto, 'owner');
+    expect(remove).toHaveBeenCalledWith({ shootingPracticeId: 42 });
+    expect(insert).toHaveBeenCalledWith([
+      { shootingPracticeId: 42, ...dto.shots[0] },
+    ]);
+    expect(update).toHaveBeenCalledWith(
+      { id: 42, userSubId: 'owner' },
+      {
+        averageSpeed: 330.5,
+        standardDeviation: 3.4,
+        spread: 17.5,
+        minAmmoSpeed: 323.5,
+        maxAmmoSpeed: 341,
+      },
+    );
+  });
+
+  it('keeps the existing shots when the version is stale', async () => {
+    await expect(
+      service.replaceShots(42, { ...dto, version: 2 }, 'owner'),
+    ).rejects.toBeInstanceOf(ConflictException);
+    expect(remove).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+  });
+});
 
 describe('ShootingPracticeService.update', () => {
   const update = vi.fn();

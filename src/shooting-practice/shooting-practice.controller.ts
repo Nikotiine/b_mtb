@@ -34,6 +34,10 @@ import { ShootingPracticeCreateDto } from './dto/shootingPracticeCreate.dto.js';
 import { UserSetupDto } from '../user-setup/dto/user-setup.dto.js';
 import { ShootingPracticeTableDto } from './dto/ShootingPracticeTable.dto.js';
 import { DeleteResultDto } from '../utils/delete-result.dto.js';
+import {
+  ShootingShotDto,
+  ShootingShotsImportDto,
+} from './dto/shootingShot.dto.js';
 
 @Controller('shooting-practice')
 @ApiTags('shooting-practice')
@@ -100,6 +104,42 @@ export class ShootingPracticeController {
     @CurrentUser() user: UserDto,
   ): Promise<ShootingPracticeTableDto> {
     return await this.service.update(id, practiceTableDto, user.sub);
+  }
+
+  @Get(`${SwaggerDescription.ID}/shots`)
+  @UseGuards(JwtAuthGuard)
+  @ApiParam({ name: SwaggerDescription.ID_PARAM })
+  @ApiOperation({ summary: 'Liste les tirs chronographies de la seance' })
+  @ApiOkResponse({ type: ShootingShotDto, isArray: true })
+  public async findShots(
+    @Param(SwaggerDescription.ID_PARAM, ParseIntPipe) id: number,
+    @CurrentUser() user: UserDto,
+  ): Promise<ShootingShotDto[]> {
+    return this.service.findShots(id, user.sub);
+  }
+
+  @Put(`${SwaggerDescription.ID}/shots`)
+  @UseGuards(JwtAuthGuard)
+  @UsePipes(new ValidationPipe({ transform: true }))
+  @ApiParam({
+    name: SwaggerDescription.ID_PARAM,
+  })
+  @ApiBody({
+    type: ShootingShotsImportDto,
+  })
+  @ApiOperation({
+    summary: SwaggerDescription.UPDATE_SUMMARY,
+    description: 'Remplace les tirs chronographies d une seance',
+  })
+  @ApiOkResponse({
+    type: ShootingPracticeTableDto,
+  })
+  public async replaceShots(
+    @Param(SwaggerDescription.ID_PARAM, ParseIntPipe) id: number,
+    @Body() importDto: ShootingShotsImportDto,
+    @CurrentUser() user: UserDto,
+  ): Promise<ShootingPracticeTableDto> {
+    return await this.service.replaceShots(id, importDto, user.sub);
   }
 
   @Delete(SwaggerDescription.ID)

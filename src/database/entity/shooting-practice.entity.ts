@@ -11,11 +11,7 @@ import { UserSetup } from './user-setup.entity.js';
 import { Ammunition } from './ammunition.entity.js';
 import { CustomBase } from './custom-base.js';
 import { AmmunitionStock } from './ammuinition-stock.entity.js';
-
-const decimalTransformer = {
-  to: (value: number) => value,
-  from: (value: string | null) => (value === null ? null : Number(value)),
-};
+import { decimalTransformer } from './decimal.transformer.js';
 
 @Entity()
 @Check('CHK_practice_zeroing_distance', '"zeroingDistance" > 0')
@@ -125,23 +121,49 @@ export class ShootingPractice extends CustomBase {
   @Column({
     comment: 'Ecart type',
     default: 0,
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    transformer: decimalTransformer,
   })
   standardDeviation: number;
 
   @Column({
     default: 0,
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    transformer: decimalTransformer,
   })
   spread: number;
 
   @Column({
     default: 0,
     comment: 'Vitesse mun mini',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    transformer: decimalTransformer,
   })
   minAmmoSpeed: number;
 
   @Column({
     default: 0,
     comment: 'Vitesse mun maxi',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    transformer: decimalTransformer,
   })
   maxAmmoSpeed: number;
+
+  @Column({
+    default: 0,
+    comment: 'Vitesse moyenne',
+    type: 'numeric',
+    precision: 10,
+    scale: 2,
+    transformer: decimalTransformer,
+  })
+  averageSpeed: number;
 }

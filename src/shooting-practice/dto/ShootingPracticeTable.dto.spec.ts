@@ -25,9 +25,44 @@ const valid = {
   spread: 5,
   minAmmoSpeed: 500,
   maxAmmoSpeed: 600,
+  averageSpeed: 330.5,
+};
+
+const shot = {
+  number: 1,
+  speed: 341,
+  deviation: -10.5,
+  time: '15:41:03',
+  cleanBore: '',
+  coldBore: '',
+  note: '',
 };
 
 describe('ShootingPracticeTableDto validation', () => {
+  it('accepts decimal chronograph values and shots on creation', () => {
+    expect(
+      validateSync(
+        plainToInstance(ShootingPracticeCreateDto, {
+          ...valid,
+          spread: 17.5,
+          standardDeviation: 3.4,
+          shots: [shot],
+        }),
+      ),
+    ).toEqual([]);
+  });
+
+  it.each([
+    [[shot, shot]],
+    [[{ ...shot, speed: -1 }]],
+    [[{ ...shot, speed: '341' }]],
+  ])('rejects invalid shots', (shots) => {
+    const errors = validateSync(
+      plainToInstance(ShootingPracticeCreateDto, { ...valid, shots }),
+    );
+    expect(errors.some((error) => error.property === 'shots')).toBe(true);
+  });
+
   it('accepts two decimal places, an integer humidity and empty notes', () => {
     expect(
       validateSync(plainToInstance(ShootingPracticeTableDto, valid)),

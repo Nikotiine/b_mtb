@@ -20,6 +20,15 @@ export class ShootingPracticeTableDto {
   @Max(2147483647)
   numberOfShots: number;
 
+  @ApiPropertyOptional({
+    description: 'Nombre de tirs chronographies',
+    readOnly: true,
+  })
+  @IsOptional()
+  @IsInt()
+  @Min(0)
+  shotCount?: number;
+
   @ApiProperty()
   @IsInt()
   @Min(-2147483648)
@@ -105,26 +114,32 @@ export class ShootingPracticeTableDto {
   driftCorrection: number;
 
   @ApiProperty()
-  @IsInt()
-  @Min(-2147483648)
-  @Max(2147483647)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999.99)
   standardDeviation: number;
 
   @ApiProperty()
-  @IsInt()
-  @Min(-2147483648)
-  @Max(2147483647)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999.99)
   spread: number;
 
   @ApiProperty()
-  @IsInt()
-  @Min(-2147483648)
-  @Max(2147483647)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999.99)
   minAmmoSpeed: number;
 
   @ApiProperty()
-  @IsInt()
-  @Min(-2147483648)
-  @Max(2147483647)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999.99)
   maxAmmoSpeed: number;
+
+  @ApiProperty()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999.99)
+  averageSpeed: number;
 }

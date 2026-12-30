@@ -1,7 +1,19 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { AmmunitionDto } from '../../ammunition/dto/ammunition.dto.js';
 import { UserSetupDto } from '../../user-setup/dto/user-setup.dto.js';
-import { IsInt, IsNumber, IsOptional, Max, Min } from 'class-validator';
+import {
+  ArrayMaxSize,
+  ArrayUnique,
+  IsArray,
+  IsInt,
+  IsNumber,
+  IsOptional,
+  Max,
+  Min,
+  ValidateNested,
+} from 'class-validator';
+import { Type } from 'class-transformer';
+import { MAX_SHOTS_PER_FILE, ShootingShotDto } from './shootingShot.dto.js';
 
 export class ShootingPracticeCreateDto {
   @ApiProperty()
@@ -104,14 +116,45 @@ export class ShootingPracticeCreateDto {
   driftCorrection: number;
 
   @ApiProperty()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999.99)
   standardDeviation: number;
 
   @ApiProperty()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999.99)
   spread: number;
 
   @ApiProperty()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999.99)
   minAmmoSpeed: number;
 
   @ApiProperty()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999.99)
   maxAmmoSpeed: number;
+
+  @ApiPropertyOptional({ description: 'Vitesse moyenne en m/s' })
+  @IsOptional()
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(99999999.99)
+  averageSpeed?: number;
+
+  @ApiPropertyOptional({
+    description: 'Tirs importes du chronographe',
+    type: [ShootingShotDto],
+  })
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(MAX_SHOTS_PER_FILE)
+  @ArrayUnique((shot: ShootingShotDto) => shot?.number)
+  @ValidateNested({ each: true })
+  @Type(() => ShootingShotDto)
+  shots?: ShootingShotDto[];
 }
