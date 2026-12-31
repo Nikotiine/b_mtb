@@ -49,6 +49,24 @@ export class ShootingPracticeTableDto {
   @IsString()
   ammunition: string;
 
+  @ApiPropertyOptional({ description: 'Marque de la munition', readOnly: true })
+  @IsOptional()
+  @IsString()
+  ammunitionFactory?: string;
+
+  @ApiPropertyOptional({ description: 'Nom de la munition', readOnly: true })
+  @IsOptional()
+  @IsString()
+  ammunitionName?: string;
+
+  @ApiPropertyOptional({
+    description: 'Poids de l ogive en grains',
+    readOnly: true,
+  })
+  @IsOptional()
+  @IsInt()
+  ammunitionWeight?: number;
+
   @ApiProperty()
   @IsNumber({ maxDecimalPlaces: 2 })
   @Min(-99999999.99)

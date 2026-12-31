@@ -11,4 +11,6 @@ export class StockPracticeDto {
   range: string;
   @ApiProperty()
   setup: string;
+  @ApiProperty({ type: Number, nullable: true })
+  userSetupId: number | null;
 }

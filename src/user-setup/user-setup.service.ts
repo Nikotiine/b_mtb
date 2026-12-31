@@ -146,6 +146,9 @@ export class UserSetupService {
       shootingHPractice: histories.map((s) => {
         return {
           ammunition: `${s.ammunition.factory.name}-${s.ammunition.name}`,
+          ammunitionFactory: s.ammunition.factory.name,
+          ammunitionName: s.ammunition.name,
+          ammunitionWeight: s.ammunition.weight,
           numberOfShots: s.numberOfShots,
           shotCount: countsByPractice.get(s.id) ?? 0,
           version: s.version,

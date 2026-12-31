@@ -215,6 +215,7 @@ export class AmmunitionStockService {
       shootingAt: practice.shootingAt,
       numberOfShots: practice.stockConsumed,
       range: practice.range,
+      userSetupId: practice.userSetup?.id ?? null,
       setup: [
         practice.userSetup?.weapon?.factory?.name,
         practice.userSetup?.weapon?.name,
