@@ -13,6 +13,7 @@ import { UserSetupModule } from './user-setup/user-setup.module.js';
 import { WeaponModule } from './weapon/weapon.module.js';
 import { OpticModule } from './optic/optic.module.js';
 import { ShootingPracticeModule } from './shooting-practice/shooting-practice.module.js';
+import { DashboardModule } from './dashboard/dashboard.module.js';
 
 @Module({
   imports: [
@@ -27,6 +28,7 @@ import { ShootingPracticeModule } from './shooting-practice/shooting-practice.mo
     WeaponModule,
     OpticModule,
     ShootingPracticeModule,
+    DashboardModule,
   ],
   controllers: [AppController],
   providers: [AppService],
