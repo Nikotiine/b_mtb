@@ -86,7 +86,7 @@ export class AmmunitionStockService {
   ): Promise<AmmunitionStockDto> {
     if (!userSub) throw new UnauthorizedException();
     if (
-      id !== stock.id ||
+      Number(id) !== stock.id ||
       userSub !== stock.userSubId ||
       !Number.isInteger(stock.version)
     )
